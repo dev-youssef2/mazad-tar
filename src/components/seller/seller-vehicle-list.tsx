@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClientOptional } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { useAuth } from "@/components/providers/auth-provider";
+import { vehicleService } from "@/services/vehicle-service";
+import type { VehicleRow } from "@/repositories/vehicle-repository";
+import type { VehicleStatus } from "@/types/database";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { VehicleStatusBadge } from "@/components/seller/vehicle-status-badge";
+import { AuthMessage } from "@/components/auth/auth-message";
+import { cn } from "@/lib/utils";
+
+const FILTERS: Array<{ key: "all" | VehicleStatus; label: string }> = [
+  { key: "all", label: "الكل" },
+  { key: "draft", label: "مسودات" },
+  { key: "pending_review", label: "قيد المراجعة" },
+  { key: "approved", label: "مقبولة" },
+  { key: "rejected", label: "مرفوضة" },
+];
+
+export function SellerVehicleList({
+  initialFilter = "all",
+}: {
+  initialFilter?: string;
+}) {
+  const { user, loading: authLoading } = useAuth();
+  const [filter, setFilter] = useState(initialFilter);
+  const [items, setItems] = useState<VehicleRow[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setFilter(initialFilter);
+  }, [initialFilter]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isSupabaseConfigured() || !user) {
+      setLoading(false);
+      return;
+    }
+    const client = createClientOptional();
+    if (!client) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const [list, c] = await Promise.all([
+          vehicleService.getSellerVehicles(client, user.id),
+          vehicleService.getSellerCounts(client, user.id),
+        ]);
+        if (cancelled) return;
+        setItems(list);
+        setCounts(c);
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "تعذر التحميل");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, authLoading]);
+
+  if (!isSupabaseConfigured()) {
+    return <AuthMessage type="info">Supabase غير مُعدّ.</AuthMessage>;
+  }
+  if (authLoading || loading) {
+    return <p className="text-sm text-muted-foreground">جاري التحميل…</p>;
+  }
+  if (!user) {
+    return (
+      <AuthMessage type="info">
+        سجّل الدخول لعرض سياراتك.{" "}
+        <Link href="/login" className="font-bold text-primary underline">
+          دخول
+        </Link>
+      </AuthMessage>
+    );
+  }
+  if (error) return <AuthMessage type="error">{error}</AuthMessage>;
+
+  const filtered =
+    filter === "all"
+      ? items
+      : items.filter((v) => v.status === filter);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => setFilter(f.key)}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs font-bold",
+              filter === f.key
+                ? "border-primary bg-primary text-primary-foreground"
+                : "hover:bg-secondary",
+            )}
+          >
+            {f.label}
+            {typeof counts[f.key] === "number" ? ` (${counts[f.key]})` : ""}
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            لا توجد سيارات هنا.{" "}
+            <Link
+              href="/dashboard/vehicles/new"
+              className="font-bold text-primary underline"
+            >
+              أضف سيارة
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
+        <ul className="space-y-3">
+          {filtered.map((v) => (
+            <li key={v.id}>
+              <Card>
+                <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-bold">{v.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {v.city} · {v.year} · {v.mileage_km?.toLocaleString("ar-SA")} كم
+                    </p>
+                    {v.status === "rejected" && v.rejection_reason ? (
+                      <p className="mt-1 text-xs text-destructive">
+                        سبب الرفض: {v.rejection_reason}
+                      </p>
+                    ) : null}
+                    <div className="mt-2">
+                      <VehicleStatusBadge status={v.status} />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {["draft", "rejected"].includes(v.status) ? (
+                      <Button asChild size="sm">
+                        <Link href={`/dashboard/vehicles/${v.id}/edit`}>
+                          تعديل
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/dashboard/vehicles/${v.id}`}>عرض</Link>
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

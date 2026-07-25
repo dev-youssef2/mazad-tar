@@ -1,0 +1,22 @@
+# Mazad Tar — local Supabase config (optional CLI use)
+# Project link is configured via dashboard / `supabase link`.
+
+[project]
+id = "mazad-tar"
+
+[api]
+enabled = true
+
+[db]
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
