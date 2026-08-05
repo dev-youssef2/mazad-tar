@@ -1,0 +1,281 @@
+{
+  "run_id": "p5_dev_1785637798196_7qg1bp",
+  "profile": "developer",
+  "started_at": "2026-08-02T02:29:58.215Z",
+  "finished_at": "2026-08-02T02:30:22.507Z",
+  "summary": {
+    "pass": 32,
+    "fail": 1,
+    "skip": 1
+  },
+  "metrics": {
+    "profile": {
+      "name": "developer",
+      "concurrency_levels": [
+        3
+      ],
+      "maximum_authenticated_buyers": 3,
+      "production_load_evidence": false
+    },
+    "concurrency_3": {
+      "accepted": 1,
+      "rejected_as_stale": 2,
+      "rpc_and_lock_latency_ms": {
+        "count": 3,
+        "min": 89.14199999999983,
+        "p50": 93.60349999999926,
+        "p95": 93.79060000000027,
+        "p99": 93.79060000000027,
+        "max": 93.79060000000027,
+        "average": 92.17869999999978
+      }
+    },
+    "realtime_delay_ms": 475.3289999999997,
+    "scheduler_runtime_ms": 139.7383000000009
+  },
+  "known_issues": [
+    "[Scheduler] seller timeout rejects through state machine: seller_timeout_scheduler_error:[{\"job\":\"seller_timeout\",\"error\":\"not_authenticated\",\"session_id\":\"262e8493-8a52-402e-a4e9-b6415cc223e2\"}]\n\n1 !== 0\n",
+    "Developer QA cannot inspect query plans because db_plan_enabled is unavailable; Production Load must provide database plan telemetry."
+  ],
+  "results": [
+    {
+      "suite": "Preflight",
+      "name": "Phase 5 RPCs deployed",
+      "status": "PASS",
+      "duration_ms": 476.4248,
+      "error": null
+    },
+    {
+      "suite": "Setup",
+      "name": "create isolated role fixtures",
+      "status": "PASS",
+      "duration_ms": 3390.3351,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "place_bid RPC accepts valid atomic bid",
+      "status": "PASS",
+      "duration_ms": 124.3762999999999,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "reserve price reported without blocking competition",
+      "status": "PASS",
+      "duration_ms": 112.95039999999972,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "minimum increment rolls transaction back",
+      "status": "PASS",
+      "duration_ms": 337.3658000000005,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "seller cannot bid",
+      "status": "PASS",
+      "duration_ms": 156.4345999999996,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "suspended user is invalid",
+      "status": "PASS",
+      "duration_ms": 503.7464999999993,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "insufficient deposit is rejected",
+      "status": "PASS",
+      "duration_ms": 374.6950000000006,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "closed auction rejects bid",
+      "status": "PASS",
+      "duration_ms": 840.6310000000003,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "duplicate request creates exactly one bid",
+      "status": "PASS",
+      "duration_ms": 458.1129999999994,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "anti-sniping extends once",
+      "status": "PASS",
+      "duration_ms": 212.8783000000003,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "seller decision follows state machine",
+      "status": "PASS",
+      "duration_ms": 220.9350999999997,
+      "error": null
+    },
+    {
+      "suite": "Integration",
+      "name": "seller can reject through state machine",
+      "status": "PASS",
+      "duration_ms": 914.4182999999994,
+      "error": null
+    },
+    {
+      "suite": "Concurrency",
+      "name": "3 concurrent bidders",
+      "status": "PASS",
+      "duration_ms": 1106.3449,
+      "error": null
+    },
+    {
+      "suite": "Realtime",
+      "name": "multiple clients receive price, count and history",
+      "status": "PASS",
+      "duration_ms": 2076.6360999999997,
+      "error": null
+    },
+    {
+      "suite": "Scheduler",
+      "name": "opens scheduled auction",
+      "status": "PASS",
+      "duration_ms": 662.7463000000007,
+      "error": null
+    },
+    {
+      "suite": "Scheduler",
+      "name": "closes auction without bids",
+      "status": "PASS",
+      "duration_ms": 884.0123999999996,
+      "error": null
+    },
+    {
+      "suite": "Scheduler",
+      "name": "seller timeout rejects through state machine",
+      "status": "FAIL",
+      "duration_ms": 1100.1929999999993,
+      "error": "seller_timeout_scheduler_error:[{\"job\":\"seller_timeout\",\"error\":\"not_authenticated\",\"session_id\":\"262e8493-8a52-402e-a4e9-b6415cc223e2\"}]\n\n1 !== 0\n"
+    },
+    {
+      "suite": "Scheduler",
+      "name": "payment timeout forfeits buyer",
+      "status": "PASS",
+      "duration_ms": 1386.6252999999997,
+      "error": null
+    },
+    {
+      "suite": "Scheduler",
+      "name": "retry is idempotent and poison jobs do not block batch",
+      "status": "PASS",
+      "duration_ms": 1743.3209000000006,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "anonymous cannot bid",
+      "status": "PASS",
+      "duration_ms": 94.30419999999867,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "authenticated buyer cannot insert directly",
+      "status": "PASS",
+      "duration_ms": 98.72339999999895,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "anonymous cannot insert a bid directly",
+      "status": "PASS",
+      "duration_ms": 96.13069999999789,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "seller cannot insert a bid directly",
+      "status": "PASS",
+      "duration_ms": 107.52130000000034,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "admin cannot insert a bid directly",
+      "status": "PASS",
+      "duration_ms": 89.80689999999959,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "service role cannot insert a bid directly",
+      "status": "PASS",
+      "duration_ms": 119.83539999999994,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "buyer cannot forge participation deposit",
+      "status": "PASS",
+      "duration_ms": 97.83429999999862,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "buyer cannot invoke scheduler",
+      "status": "PASS",
+      "duration_ms": 96.88709999999992,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "buyer cannot read another wallet",
+      "status": "PASS",
+      "duration_ms": 89.65829999999914,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "suspended buyer cannot reactivate own account",
+      "status": "PASS",
+      "duration_ms": 258.8137999999999,
+      "error": null
+    },
+    {
+      "suite": "Security",
+      "name": "service role executes scheduler",
+      "status": "PASS",
+      "duration_ms": 144.4998999999989,
+      "error": null
+    },
+    {
+      "suite": "Performance",
+      "name": "bid index plan available",
+      "status": "SKIP",
+      "duration_ms": 0,
+      "detail": "Skipped on Developer QA: db_plan_unavailable:None of these media types are available: application/vnd.pgrst.plan+text; for=\"application/json\"",
+      "error": null
+    },
+    {
+      "suite": "E2E",
+      "name": "seller → approval → auction → join → bid → outbid → end → accept → settlement obligations",
+      "status": "PASS",
+      "duration_ms": 1411.2986999999994,
+      "error": null
+    },
+    {
+      "suite": "Cleanup",
+      "name": "remove isolated QA fixtures",
+      "status": "PASS",
+      "duration_ms": 3684.4074,
+      "error": null
+    }
+  ]
+}

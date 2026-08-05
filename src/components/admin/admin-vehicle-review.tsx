@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthMessage } from "@/components/auth/auth-message";
 import { VehicleStatusBadge } from "@/components/seller/vehicle-status-badge";
+import { VehicleDetailsPanel } from "@/components/seller/vehicle-details-panel";
 
 const DOC_LABELS: Record<string, string> = {
   registration: "الاستمارة",
@@ -150,41 +151,17 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
       {error ? <AuthMessage type="error">{error}</AuthMessage> : null}
       {success ? <AuthMessage type="success">{success}</AuthMessage> : null}
 
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-3">
-          <div>
-            <CardTitle>{vehicle.title}</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {vehicle.make} {vehicle.model} · {vehicle.year} · {vehicle.city}
-            </p>
-          </div>
-          <VehicleStatusBadge status={vehicle.status} />
-        </CardHeader>
-        <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
-          <Info label="VIN" value={vehicle.vin} />
-          <Info label="اللوحة" value={vehicle.plate_number || "—"} />
-          <Info label="الفئة" value={vehicle.trim} />
-          <Info label="اللون" value={vehicle.color} />
-          <Info label="الممشى" value={`${vehicle.mileage_km} كم`} />
-          <Info label="ناقل الحركة" value={vehicle.transmission} />
-          <Info label="الوقود" value={vehicle.fuel_type} />
-          <Info label="المحرك" value={vehicle.engine} />
-          <Info label="الدفع" value={vehicle.drive_type} />
-          <Info label="الحالة" value={vehicle.condition} />
-          <div className="sm:col-span-2">
-            <p className="text-xs text-muted-foreground">الوصف</p>
-            <p className="mt-1 whitespace-pre-wrap">
-              {vehicle.description_ar || vehicle.description}
-            </p>
-          </div>
-          {vehicle.description_en ? (
-            <div className="sm:col-span-2" dir="ltr">
-              <p className="text-xs text-muted-foreground">Description (EN)</p>
-              <p className="mt-1 whitespace-pre-wrap">{vehicle.description_en}</p>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">{vehicle.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {vehicle.make} {vehicle.model} · {vehicle.year} · {vehicle.city}
+          </p>
+        </div>
+        <VehicleStatusBadge status={vehicle.status} />
+      </div>
+
+      <VehicleDetailsPanel vehicle={vehicle} />
 
       <Card>
         <CardHeader>
@@ -306,11 +283,3 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
   );
 }
 
-function Info({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-medium">{value || "—"}</p>
-    </div>
-  );
-}

@@ -1,0 +1,49 @@
+
+> mazad-tar@0.1.0 dev
+> next dev --turbopack
+
+   ▲ Next.js 15.5.21 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.1.2:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Compiled middleware in 441ms
+ ✓ Ready in 3.4s
+ ○ Compiling /auctions/[id] ...
+ ✓ Compiled /auctions/[id] in 8s
+ GET /auctions/demo-auction-001 200 in 12273ms
+ ○ Compiling /favicon.ico ...
+ ✓ Compiled /favicon.ico in 698ms
+ GET /favicon.ico 200 in 1307ms
+ ✓ Compiled in 676ms
+ ○ Compiling / ...
+ ✓ Compiled / in 1589ms
+ GET / 200 in 5529ms
+ ✓ Compiled in 601ms
+ ✓ Compiled in 525ms
+ ✓ Compiled in 605ms
+ ✓ Compiled in 557ms
+ GET / 200 in 42612ms
+ ○ Compiling /manifest.webmanifest ...
+ ✓ Compiled /manifest.webmanifest in 536ms
+ GET /manifest.webmanifest 200 in 1125ms
+ ✓ Compiled in 590ms
+ ✓ Compiled in 629ms
+ ✓ Compiled in 499ms
+ ✓ Compiled in 473ms
+ ✓ Compiled in 531ms
+ ✓ Compiled in 473ms
+ ✓ Compiled in 883ms
+ ✓ Compiled in 290ms
+ GET / 200 in 3739ms
+ GET /auctions/demo-auction-001?showcase=1 200 in 3394ms
+ GET /favicon.ico 200 in 906ms
+ GET /auctions/demo-auction-001?showcase=1 200 in 1617ms
+ GET /auctions/demo-auction-001?showcase=1 200 in 1905ms
+ GET /auctions/demo-auction-001?showcase=1 200 in 2073ms
+ ○ Compiling /_error ...
+ ✓ Compiled /_error in 2.8s
+ GET / 500 in 6464ms
+ GET / 500 in 8639ms
+[?25h

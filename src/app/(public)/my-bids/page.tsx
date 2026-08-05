@@ -1,14 +1,3 @@
-import { getServerI18n } from "@/i18n/server";
-import { PlaceholderPage } from "@/components/ui/placeholder-page";
+import { MyBidsDemo } from "@/components/account/demo-account-pages";
 
-export default async function Page() {
-  const { dict } = await getServerI18n();
-  return (
-    <PlaceholderPage
-      title={dict.pages.myBidsTitle}
-      description={dict.common.comingSoon}
-      mockLabel={dict.common.mockOnly}
-      comingSoonLabel={dict.common.comingSoon}
-    />
-  );
-}
+export default function Page() { return <MyBidsDemo />; }

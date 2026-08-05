@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/i18n/context";
 import { createClientOptional } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -12,9 +12,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMessage } from "@/components/auth/auth-message";
 
+function safeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
+  return raw;
+}
+
+function nextPathLabel(path: string) {
+  if (path.startsWith("/dashboard/vehicles/new")) return "إضافة سيارتك";
+  if (path.startsWith("/dashboard/vehicles")) return "سياراتك";
+  if (path.startsWith("/dashboard")) return "سياراتي";
+  if (path.startsWith("/auctions/")) return "المزاد";
+  return "الصفحة التي طلبتها";
+}
+
 export function LoginForm() {
   const { dict, locale } = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +55,7 @@ export function LoginForm() {
         return;
       }
       router.refresh();
-      router.push("/");
+      router.push(nextPath);
     } catch {
       setError(dict.auth.genericError);
     } finally {
@@ -51,6 +66,11 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-md space-y-4">
       {error ? <AuthMessage type="error">{error}</AuthMessage> : null}
+      {nextPath !== "/" ? (
+        <AuthMessage type="info">
+          بعد الدخول بنكمل معك إلى {nextPathLabel(nextPath)}.
+        </AuthMessage>
+      ) : null}
       <div className="space-y-2">
         <Label htmlFor="email">{dict.auth.email}</Label>
         <Input
@@ -88,7 +108,7 @@ export function LoginForm() {
       </Button>
       <p className="text-center text-sm text-muted-foreground">
         {dict.auth.noAccount}{" "}
-        <Link href="/register" className="font-bold text-primary hover:underline">
+        <Link href={nextPath === "/" ? "/register" : `/register?next=${encodeURIComponent(nextPath)}`} className="font-bold text-primary hover:underline">
           {dict.auth.registerLink}
         </Link>
       </p>

@@ -1,4 +1,5 @@
--- Mazad Tar Phase 2B — storage buckets + realtime preparation
+-- Mazad Tar — storage buckets + realtime preparation
+-- Idempotent: safe to re-run
 
 -- Storage buckets
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -18,6 +19,15 @@ values
     array['application/pdf', 'image/jpeg', 'image/png']
   )
 on conflict (id) do nothing;
+
+-- Drop then create (re-run safe)
+drop policy if exists "vehicle_images_public_read" on storage.objects;
+drop policy if exists "vehicle_images_auth_upload" on storage.objects;
+drop policy if exists "vehicle_images_owner_update" on storage.objects;
+drop policy if exists "vehicle_images_owner_delete" on storage.objects;
+drop policy if exists "vehicle_docs_storage_select" on storage.objects;
+drop policy if exists "vehicle_docs_storage_insert" on storage.objects;
+drop policy if exists "vehicle_docs_storage_delete" on storage.objects;
 
 -- Public read for vehicle images
 create policy "vehicle_images_public_read"
@@ -74,7 +84,6 @@ create policy "vehicle_docs_storage_delete"
   );
 
 -- Realtime preparation (enable publication for live features later)
--- Safe if tables already members.
 do $$
 begin
   alter publication supabase_realtime add table public.auction_sessions;

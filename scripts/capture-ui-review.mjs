@@ -1,7 +1,7 @@
 /**
- * Capture full-page desktop + mobile screenshots for UI review.
+ * Capture full-page desktop + tablet + mobile screenshots for UI review.
  */
-import { mkdirSync, existsSync } from 'fs'
+import { mkdirSync } from 'fs'
 import { resolve, dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 import puppeteer from 'puppeteer'
@@ -13,38 +13,31 @@ const base = process.env.MAZAD_URL || 'http://127.0.0.1:3000'
 const routes = [
   { path: '/', name: '01-home' },
   { path: '/auctions', name: '02-auctions' },
-  { path: '/auctions/a-live-1', name: '03-auction-detail' },
-  { path: '/submit-vehicle', name: '04-submit-vehicle' },
-  { path: '/wallet', name: '05-wallet' },
-  { path: '/how-it-works', name: '06-how-it-works' },
-  { path: '/services', name: '07-services' },
-  { path: '/about', name: '08-about' },
-  { path: '/contact', name: '09-contact' },
-  { path: '/login', name: '10-login' },
-  { path: '/register', name: '11-register' },
-  { path: '/profile', name: '12-profile' },
-  { path: '/my-bids', name: '13-my-bids' },
-  { path: '/my-vehicles', name: '14-my-vehicles' },
-  { path: '/favorites', name: '15-favorites' },
-  { path: '/notifications', name: '16-notifications' },
-  { path: '/help', name: '17-help' },
-  { path: '/terms', name: '18-terms' },
-  { path: '/privacy', name: '19-privacy' },
-  { path: '/dashboard', name: '20-dashboard' },
-  { path: '/dashboard/vehicles', name: '21-dashboard-vehicles' },
-  { path: '/dashboard/auctions', name: '22-dashboard-auctions' },
-  { path: '/admin', name: '23-admin' },
-  { path: '/admin/auctions', name: '24-admin-auctions' },
-  { path: '/admin/vehicles', name: '25-admin-vehicles' },
-  { path: '/admin/users', name: '26-admin-users' },
-  { path: '/admin/wallet', name: '27-admin-wallet' },
-  { path: '/admin/settings', name: '28-admin-settings' },
+  { path: '/vehicles/demo-vehicle-001', name: '03-vehicle-details' },
+  { path: '/auctions/demo-auction-001?showcase=1', name: '04-live-auction' },
+  { path: '/how-it-works', name: '05-how-it-works' },
+  { path: '/about', name: '06-about' },
+  { path: '/terms', name: '07-terms' },
+  { path: '/privacy', name: '08-privacy' },
+  { path: '/submit-vehicle', name: '09-seller-entry' },
+  { path: '/notifications', name: '10-notifications' },
+  { path: '/profile', name: '11-profile' },
 ]
 
-const viewports = [
+const allViewports = [
   { name: 'desktop', width: 1440, height: 900 },
+  { name: 'laptop', width: 1280, height: 800 },
+  { name: 'tablet', width: 820, height: 1180 },
   { name: 'mobile', width: 390, height: 844 },
 ]
+const requestedViewport = process.env.MAZAD_VIEWPORT
+const viewports = requestedViewport
+  ? allViewports.filter((viewport) => viewport.name === requestedViewport)
+  : allViewports
+const requestedRoute = process.env.MAZAD_ROUTE
+const selectedRoutes = requestedRoute
+  ? routes.filter((route) => route.name === requestedRoute)
+  : routes
 
 async function waitForServer(url, tries = 40) {
   for (let i = 0; i < tries; i++) {
@@ -59,8 +52,7 @@ async function waitForServer(url, tries = 40) {
   throw new Error(`Server not ready: ${url}`)
 }
 
-mkdirSync(join(outDir, 'desktop'), { recursive: true })
-mkdirSync(join(outDir, 'mobile'), { recursive: true })
+for (const viewport of viewports) mkdirSync(join(outDir, viewport.name), { recursive: true })
 
 await waitForServer(base)
 console.log('Server OK', base)
@@ -81,7 +73,7 @@ try {
       hasTouch: vp.name === 'mobile',
     })
 
-    for (const route of routes) {
+    for (const route of selectedRoutes) {
       const url = `${base}${route.path}`
       console.log(`[${vp.name}] ${route.path}`)
       try {

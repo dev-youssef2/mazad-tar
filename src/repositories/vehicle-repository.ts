@@ -6,6 +6,7 @@ import type {
 } from "@/types/database";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 
+/** Full vehicle row including listing / Qeemah-parity fields */
 export type VehicleRow = Vehicle & {
   trim?: string;
   color?: string;
@@ -23,6 +24,31 @@ export type VehicleRow = Vehicle & {
   free_reauction_count?: number;
   free_reauctions_used?: number;
   unsold_reason?: string | null;
+  body_type?: string;
+  exterior_color?: string;
+  interior_color?: string;
+  odometer_value?: number;
+  odometer_unit?: string;
+  engine_size?: number | null;
+  engine_size_unit?: string;
+  engine_power_hp?: number | null;
+  cylinders?: number | null;
+  doors?: number | null;
+  seats?: number | null;
+  regional_specs?: string;
+  keys_count?: number | null;
+  owners_count?: number | null;
+  service_history?: string;
+  accident_history?: string;
+  paint_status?: string;
+  chassis_status?: string;
+  engine_status?: string;
+  gearbox_status?: string;
+  has_warranty?: boolean;
+  warranty_details?: string;
+  registration_expiry?: string | null;
+  features?: string[];
+  import_status?: string;
 };
 
 export const vehicleRepository = {

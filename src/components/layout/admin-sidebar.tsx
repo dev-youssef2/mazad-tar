@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Car, LayoutDashboard } from "lucide-react";
 import { useLocale } from "@/i18n/context";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -25,7 +26,8 @@ export function AdminSidebar() {
 
   return (
     <aside className="w-full shrink-0 border-e bg-card lg:w-60">
-      <div className="border-b p-4">
+      <div className="flex items-center gap-2 border-b p-4">
+        <BrandLogo variant="icon" className="h-9 w-9 rounded-lg" />
         <p className="text-sm font-black text-primary">{dict.pages.adminTitle}</p>
       </div>
       <nav className="flex gap-1 overflow-x-auto p-3 lg:flex-col">

@@ -1,0 +1,14 @@
+{
+  "/(dashboard)/dashboard/vehicles/new/page": "app/(dashboard)/dashboard/vehicles/new/page.js",
+  "/(public)/about/page": "app/(public)/about/page.js",
+  "/(public)/auctions/page": "app/(public)/auctions/page.js",
+  "/(public)/notifications/page": "app/(public)/notifications/page.js",
+  "/(public)/page": "app/(public)/page.js",
+  "/(public)/profile/page": "app/(public)/profile/page.js",
+  "/(public)/submit-vehicle/page": "app/(public)/submit-vehicle/page.js",
+  "/(public)/vehicles/[id]/page": "app/(public)/vehicles/[id]/page.js",
+  "/(public)/wallet/page": "app/(public)/wallet/page.js",
+  "/api/marketplace/auctions/route": "app/api/marketplace/auctions/route.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js"
+}

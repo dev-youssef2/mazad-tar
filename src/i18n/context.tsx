@@ -31,7 +31,7 @@ function readCookieLocale(): Locale | null {
     new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`),
   );
   const v = match?.[1];
-  return v === "ar" || v === "en" ? v : null;
+  return v === "ar" ? v : null;
 }
 
 function writeCookieLocale(locale: Locale) {
@@ -61,7 +61,7 @@ export function LocaleProvider({
     }
     try {
       const saved = localStorage.getItem(LOCALE_COOKIE) as Locale | null;
-      if ((saved === "ar" || saved === "en") && saved !== locale) {
+      if (saved === "ar" && saved !== locale) {
         writeCookieLocale(saved);
         setLocaleState(saved);
         router.refresh();
@@ -79,17 +79,17 @@ export function LocaleProvider({
   }, [locale]);
 
   const setLocale = useCallback(
-    (next: Locale) => {
-      setLocaleState(next);
-      writeCookieLocale(next);
+    () => {
+      setLocaleState("ar");
+      writeCookieLocale("ar");
       router.refresh();
     },
     [router],
   );
 
   const toggleLocale = useCallback(() => {
-    setLocale(locale === "ar" ? "en" : "ar");
-  }, [locale, setLocale]);
+    setLocale();
+  }, [setLocale]);
 
   const value = useMemo(
     () => ({

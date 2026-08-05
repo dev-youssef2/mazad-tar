@@ -1,0 +1,3 @@
+module.exports=[59340,a=>{"use strict";a.s(["default",()=>e]);var b=a.i(7997),c=a.i(87122),d=a.i(65857);function e(){return(0,b.jsxs)(c.Container,{className:"py-8",children:[(0,b.jsx)(d.Skeleton,{className:"aspect-[16/8] w-full rounded-2xl"}),(0,b.jsxs)("div",{className:"mt-6 grid gap-6 lg:grid-cols-[1fr_360px]",children:[(0,b.jsxs)("div",{className:"space-y-4",children:[(0,b.jsx)(d.Skeleton,{className:"h-10 w-2/3"}),(0,b.jsx)(d.Skeleton,{className:"h-48 w-full"}),(0,b.jsx)(d.Skeleton,{className:"h-64 w-full"})]}),(0,b.jsx)(d.Skeleton,{className:"h-80 w-full"})]})]})}}];
+
+//# sourceMappingURL=src_app_%28public%29_vehicles_%5Bid%5D_loading_tsx_747fbbcc._.js.map

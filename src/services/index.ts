@@ -11,6 +11,7 @@ export { storageService } from "./storage-service";
 export { realtimeService } from "./realtime-service";
 export { feeService } from "./fee-service";
 export { auctionLifecycleService } from "./auction-lifecycle-service";
+export { bidService } from "./bid-service";
 export { sellerDecisionService } from "./seller-decision-service";
 export { paymentWorkflowService } from "./payment-workflow-service";
 export { refundService } from "./refund-service";

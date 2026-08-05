@@ -15,23 +15,23 @@ import { cn } from "@/lib/utils";
  * - soft     → low-emphasis primary tint
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 active:scale-[0.98]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 active:scale-[0.98] active:translate-y-[1px]",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow-md",
+          "bg-primary text-primary-foreground shadow-[0_14px_35px_-16px_hsl(var(--primary)/0.55)] ring-1 ring-primary/20 hover:bg-primary/90 hover:shadow-[0_18px_40px_-16px_hsl(var(--primary)/0.65)]",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
-          "border border-input bg-card text-foreground shadow-xs hover:bg-secondary hover:border-border",
+          "border border-border/80 bg-card/90 text-foreground shadow-[0_10px_24px_-18px_rgba(15,23,42,0.2)] hover:-translate-y-0.5 hover:bg-secondary hover:border-primary/25 hover:shadow-[0_16px_32px_-20px_rgba(15,23,42,0.28)]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-secondary hover:text-secondary-foreground",
         link: "text-primary underline-offset-4 hover:underline focus-visible:ring-offset-0",
         accent:
-          "bg-accent text-accent-foreground shadow-sm hover:bg-accent/90 hover:shadow-md",
-        soft: "bg-primary/10 text-primary hover:bg-primary/15",
+          "bg-accent text-accent-foreground shadow-[0_14px_35px_-16px_hsl(var(--accent)/0.45)] hover:bg-accent/90 hover:shadow-[0_18px_40px_-16px_hsl(var(--accent)/0.55)]",
+        soft: "bg-primary/10 text-primary ring-1 ring-primary/15 hover:bg-primary/15 hover:shadow-sm",
       },
       size: {
         default: "h-11 px-5 py-2",
