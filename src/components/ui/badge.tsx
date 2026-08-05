@@ -19,6 +19,10 @@ const badgeVariants = cva(
         softUpcoming: "border-status-upcoming/20 bg-status-upcoming/10 text-status-upcoming",
         softEnded: "border-status-ended/20 bg-status-ended/10 text-status-ended",
         softSold: "border-status-sold/20 bg-status-sold/10 text-status-sold",
+        inspection:
+          "border-emerald-300 bg-gradient-to-l from-emerald-100 to-emerald-50 px-3.5 py-1.5 text-emerald-950 shadow-[0_3px_10px_rgba(5,150,105,0.14)] ring-1 ring-emerald-500/10 dark:border-emerald-600 dark:from-emerald-900 dark:to-emerald-950 dark:text-emerald-50",
+        verified:
+          "border-blue-300 bg-gradient-to-l from-blue-100 to-sky-50 px-3.5 py-1.5 text-blue-950 shadow-[0_3px_10px_rgba(37,99,235,0.14)] ring-1 ring-blue-500/10 dark:border-blue-600 dark:from-blue-900 dark:to-sky-950 dark:text-blue-50",
         walletAvailable: "border-transparent wallet-available",
         walletReserved: "border-transparent wallet-reserved",
         walletBlocked: "border-transparent wallet-blocked",

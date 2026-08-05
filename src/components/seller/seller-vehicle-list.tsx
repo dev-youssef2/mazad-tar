@@ -73,7 +73,7 @@ export function SellerVehicleList({
   }, [user, authLoading]);
 
   if (!isSupabaseConfigured()) {
-    return <AuthMessage type="info">Supabase غير مُعدّ.</AuthMessage>;
+    return <AuthMessage type="info">تعذر عرض سياراتك الآن. حاول مرة ثانية بعد قليل.</AuthMessage>;
   }
   if (authLoading || loading) {
     return <p className="text-sm text-muted-foreground">جاري التحميل…</p>;

@@ -2,26 +2,46 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import {
   emptyVehicleForm,
   formToPayload,
   validateStep1,
   validateStep2,
   validateStep3,
+  validateStep4,
   validateImages,
   validateDocuments,
+  vehicleRowToForm,
   type FieldErrors,
   type VehicleFormValues,
 } from "@/lib/validation/vehicle";
 import {
+  ACCIDENT_HISTORY_OPTIONS,
+  BODY_TYPE_OPTIONS,
+  COLOR_OPTIONS,
+  COMPONENT_STATUS_OPTIONS,
   CONDITION_OPTIONS,
+  CYLINDER_OPTIONS,
+  DOOR_OPTIONS,
   DRIVE_OPTIONS,
+  ENGINE_SIZE_UNIT_OPTIONS,
+  FEATURE_OPTIONS,
   FUEL_OPTIONS,
+  IMPORT_STATUS_OPTIONS,
+  MAKE_OPTIONS,
   MAX_VEHICLE_IMAGES,
   MIN_VEHICLE_IMAGES,
+  ODOMETER_UNIT_OPTIONS,
+  REGIONAL_SPECS_OPTIONS,
   REQUIRED_DOC_TYPES,
+  SAUDI_CITIES,
+  SEAT_OPTIONS,
+  SERVICE_HISTORY_OPTIONS,
   TRANSMISSION_OPTIONS,
+  yearOptions,
 } from "@/lib/vehicle-constants";
+import { vehicleLabel } from "@/lib/vehicle-labels";
 import { createClientOptional } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -45,8 +65,9 @@ import { cn } from "@/lib/utils";
 
 const STEPS = [
   "البيانات الأساسية",
-  "المواصفات",
-  "الوصف",
+  "المواصفات الفنية",
+  "حالة المركبة",
+  "المزايا والوصف",
   "الصور",
   "المستندات",
 ];
@@ -64,24 +85,27 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState<VehicleFormValues>(emptyVehicleForm());
+  const form = useForm<VehicleFormValues>({
+    defaultValues: emptyVehicleForm(),
+    mode: "onBlur",
+  });
+  const { register, getValues, setValue, watch, reset } = form;
+  const values = watch();
   const [vehicleId, setVehicleId] = useState<string | undefined>(initialId);
   const [media, setMedia] = useState<VehicleMedia[]>([]);
   const [documents, setDocuments] = useState<VehicleDocument[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [banner, setBanner] = useState<{ type: "error" | "success" | "info"; text: string } | null>(null);
+  const [banner, setBanner] = useState<{
+    type: "error" | "success" | "info";
+    text: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [loadingVehicle, setLoadingVehicle] = useState(Boolean(initialId));
 
   const client = useMemo(() => createClientOptional(), []);
-
-  const setField = useCallback(
-    <K extends keyof VehicleFormValues>(key: K, val: VehicleFormValues[K]) => {
-      setValues((v) => ({ ...v, [key]: val }));
-    },
-    [],
-  );
+  const features = watch("features") ?? [];
+  const hasWarranty = watch("has_warranty");
 
   const reloadMediaDocs = useCallback(
     async (id: string) => {
@@ -110,28 +134,10 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
           setBanner({ type: "error", text: "غير مصرح" });
           return;
         }
-        const v = bundle.vehicle;
-        setValues({
-          make: v.make ?? "",
-          model: v.model ?? "",
-          year: String(v.year ?? ""),
-          trim: v.trim ?? "",
-          color: v.color ?? "",
-          vin: v.vin ?? "",
-          plate_number: v.plate_number ?? "",
-          mileage_km: String(v.mileage_km ?? ""),
-          city: v.city ?? "",
-          transmission: v.transmission ?? "",
-          fuel_type: v.fuel_type ?? "",
-          engine: v.engine ?? "",
-          drive_type: v.drive_type ?? "",
-          condition: v.condition ?? "",
-          description_ar: v.description_ar || v.description || "",
-          description_en: v.description_en ?? "",
-        });
+        reset(vehicleRowToForm(bundle.vehicle));
         setMedia(bundle.media);
         setDocuments(bundle.documents);
-        setVehicleId(v.id);
+        setVehicleId(bundle.vehicle.id);
       } catch {
         setBanner({ type: "error", text: "تعذر تحميل السيارة" });
       } finally {
@@ -141,26 +147,33 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [initialId, client, user]);
+  }, [initialId, client, user, reset]);
 
   async function ensureVehicleSaved(): Promise<string> {
     if (!client || !user) throw new Error("يلزم تسجيل الدخول");
+    const current = getValues();
     if (vehicleId) {
-      await vehicleService.saveDraft(client, user.id, values, vehicleId);
+      await vehicleService.saveDraft(client, user.id, current, vehicleId);
       return vehicleId;
     }
-    const row = await vehicleService.saveDraft(client, user.id, values);
+    const row = await vehicleService.saveDraft(client, user.id, current);
     setVehicleId(row.id);
     return row.id;
   }
 
   function validateCurrentStep(): boolean {
+    const current = getValues();
     let e: FieldErrors = {};
-    if (step === 0) e = validateStep1(values);
-    if (step === 1) e = validateStep2(values);
-    if (step === 2) e = validateStep3(values);
-    if (step === 3) e = validateImages(media.length, false);
-    if (step === 4) e = validateDocuments(documents.map((d) => d.doc_type), false);
+    if (step === 0) e = validateStep1(current);
+    if (step === 1) e = validateStep2(current);
+    if (step === 2) e = validateStep3(current);
+    if (step === 3) e = validateStep4(current);
+    if (step === 4) e = validateImages(media.length, false);
+    if (step === 5)
+      e = validateDocuments(
+        documents.map((d) => d.doc_type),
+        false,
+      );
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -170,7 +183,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setBusy(true);
     setBanner(null);
     try {
-      if (step <= 2) {
+      if (step <= 3) {
         const id = await ensureVehicleSaved();
         setVehicleId(id);
       }
@@ -206,10 +219,12 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
 
   async function submitReview() {
     if (!client || !user) return;
+    const current = getValues();
     const e = {
-      ...validateStep1(values),
-      ...validateStep2(values),
-      ...validateStep3(values),
+      ...validateStep1(current),
+      ...validateStep2(current),
+      ...validateStep3(current),
+      ...validateStep4(current),
       ...validateImages(media.length, true),
       ...validateDocuments(
         documents.map((d) => d.doc_type),
@@ -228,7 +243,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
-      await vehicleService.submitForReview(client, user.id, values, id);
+      await vehicleService.submitForReview(client, user.id, current, id);
       setBanner({ type: "success", text: "تم الإرسال للمراجعة" });
       router.push("/dashboard/vehicles?status=pending_review");
       router.refresh();
@@ -319,8 +334,17 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setDragId(null);
   }
 
+  function toggleFeature(value: string) {
+    const next = features.includes(value)
+      ? features.filter((f) => f !== value)
+      : [...features, value];
+    setValue("features", next, { shouldDirty: true });
+  }
+
   if (!isSupabaseConfigured()) {
-    return <AuthMessage type="info">Supabase غير مُعدّ. أضف مفاتيح البيئة.</AuthMessage>;
+    return (
+      <AuthMessage type="info">خدمة إضافة السيارات غير متاحة الآن. حاول مرة ثانية بعد قليل.</AuthMessage>
+    );
   }
   if (authLoading || loadingVehicle) {
     return <p className="text-sm text-muted-foreground">جاري التحميل…</p>;
@@ -365,31 +389,96 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
           {step === 0 ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="الماركة" error={errors.make}>
-                <Input value={values.make} onChange={(e) => setField("make", e.target.value)} />
+                <SelectNative
+                  options={MAKE_OPTIONS.map((m) => ({ value: m, label: m }))}
+                  value={values.make}
+                  onChange={(v) => setValue("make", v)}
+                />
               </Field>
               <Field label="الموديل" error={errors.model}>
-                <Input value={values.model} onChange={(e) => setField("model", e.target.value)} />
+                <Input {...register("model")} />
               </Field>
               <Field label="السنة" error={errors.year}>
-                <Input type="number" value={values.year} onChange={(e) => setField("year", e.target.value)} />
+                <SelectNative
+                  options={yearOptions().map((y) => ({
+                    value: String(y),
+                    label: String(y),
+                  }))}
+                  value={values.year}
+                  onChange={(v) => setValue("year", v)}
+                />
               </Field>
               <Field label="الفئة / التريم" error={errors.trim}>
-                <Input value={values.trim} onChange={(e) => setField("trim", e.target.value)} />
+                <Input {...register("trim")} placeholder="مثال: فل كامل" />
               </Field>
-              <Field label="اللون" error={errors.color}>
-                <Input value={values.color} onChange={(e) => setField("color", e.target.value)} />
+              <Field label="نوع الهيكل" error={errors.body_type}>
+                <SelectNative
+                  options={BODY_TYPE_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.body_type}
+                  onChange={(v) => setValue("body_type", v)}
+                />
+              </Field>
+              <Field label="اللون الخارجي" error={errors.exterior_color}>
+                <SelectNative
+                  options={COLOR_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.exterior_color}
+                  onChange={(v) => setValue("exterior_color", v)}
+                />
+              </Field>
+              <Field label="اللون الداخلي" error={errors.interior_color}>
+                <SelectNative
+                  options={COLOR_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.interior_color}
+                  onChange={(v) => setValue("interior_color", v)}
+                />
               </Field>
               <Field label="رقم الهيكل (VIN)" error={errors.vin}>
-                <Input dir="ltr" value={values.vin} onChange={(e) => setField("vin", e.target.value)} maxLength={17} />
+                <Input dir="ltr" maxLength={17} {...register("vin")} />
               </Field>
               <Field label="رقم اللوحة (اختياري)" error={errors.plate_number}>
-                <Input value={values.plate_number} onChange={(e) => setField("plate_number", e.target.value)} />
+                <Input {...register("plate_number")} />
               </Field>
-              <Field label="الممشى (كم)" error={errors.mileage_km}>
-                <Input type="number" value={values.mileage_km} onChange={(e) => setField("mileage_km", e.target.value)} />
+              <Field label="قراءة العداد" error={errors.odometer_value}>
+                <Input type="number" min={0} {...register("odometer_value")} />
+              </Field>
+              <Field label="وحدة العداد" error={errors.odometer_unit}>
+                <RadioRow
+                  name="odometer_unit"
+                  value={values.odometer_unit}
+                  onChange={(v) =>
+                    setValue("odometer_unit", v as "km" | "miles")
+                  }
+                  options={ODOMETER_UNIT_OPTIONS.map((o) => ({
+                    value: o,
+                    label: o === "km" ? "كم" : "ميل",
+                  }))}
+                />
               </Field>
               <Field label="المدينة" error={errors.city}>
-                <Input value={values.city} onChange={(e) => setField("city", e.target.value)} />
+                <SelectNative
+                  options={SAUDI_CITIES.map((c) => ({ value: c, label: c }))}
+                  value={values.city}
+                  onChange={(v) => setValue("city", v)}
+                />
+              </Field>
+              <Field label="حالة الاستيراد" error={errors.import_status}>
+                <SelectNative
+                  options={IMPORT_STATUS_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.import_status}
+                  onChange={(v) => setValue("import_status", v)}
+                />
               </Field>
             </div>
           ) : null}
@@ -397,96 +486,264 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
           {step === 1 ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="ناقل الحركة" error={errors.transmission}>
-                <Select
-                  value={values.transmission}
-                  onChange={(v) => setField("transmission", v)}
+                <SelectNative
                   options={TRANSMISSION_OPTIONS.map((o) => ({
                     value: o,
-                    label:
-                      o === "automatic" ? "أوتوماتيك" : o === "manual" ? "عادي" : "CVT",
+                    label: vehicleLabel(o),
                   }))}
+                  value={values.transmission}
+                  onChange={(v) => setValue("transmission", v)}
                 />
               </Field>
               <Field label="نوع الوقود" error={errors.fuel_type}>
-                <Select
-                  value={values.fuel_type}
-                  onChange={(v) => setField("fuel_type", v)}
+                <SelectNative
                   options={FUEL_OPTIONS.map((o) => ({
                     value: o,
-                    label:
-                      o === "petrol"
-                        ? "بنزين"
-                        : o === "diesel"
-                          ? "ديزل"
-                          : o === "hybrid"
-                            ? "هجين"
-                            : "كهرباء",
+                    label: vehicleLabel(o),
                   }))}
-                />
-              </Field>
-              <Field label="المحرك" error={errors.engine}>
-                <Input
-                  placeholder="مثال: 2.5L"
-                  value={values.engine}
-                  onChange={(e) => setField("engine", e.target.value)}
+                  value={values.fuel_type}
+                  onChange={(v) => setValue("fuel_type", v)}
                 />
               </Field>
               <Field label="نظام الدفع" error={errors.drive_type}>
-                <Select
+                <SelectNative
+                  options={DRIVE_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
                   value={values.drive_type}
-                  onChange={(v) => setField("drive_type", v)}
-                  options={DRIVE_OPTIONS.map((o) => ({ value: o, label: o.toUpperCase() }))}
+                  onChange={(v) => setValue("drive_type", v)}
                 />
               </Field>
-              <Field label="الحالة" error={errors.condition}>
-                <Select
-                  value={values.condition}
-                  onChange={(v) =>
-                    setField("condition", v as VehicleFormValues["condition"])
-                  }
-                  options={CONDITION_OPTIONS.map((o) => ({
-                    value: o,
-                    label:
-                      o === "excellent"
-                        ? "ممتازة"
-                        : o === "good"
-                          ? "جيدة"
-                          : o === "fair"
-                            ? "مقبولة"
-                            : "تشليح",
+              <Field label="سعة المحرك" error={errors.engine_size}>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    className="flex-1"
+                    {...register("engine_size")}
+                    placeholder="2.5"
+                  />
+                  <select
+                    className="h-11 w-24 rounded-lg border border-input bg-card px-2 text-sm"
+                    value={values.engine_size_unit}
+                    onChange={(e) =>
+                      setValue(
+                        "engine_size_unit",
+                        e.target.value as "L" | "cc",
+                      )
+                    }
+                  >
+                    {ENGINE_SIZE_UNIT_OPTIONS.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </Field>
+              <Field label="قوة المحرك (حصان)" error={errors.engine_power_hp}>
+                <Input type="number" min={0} {...register("engine_power_hp")} />
+              </Field>
+              <Field label="عدد السلندرات" error={errors.cylinders}>
+                <SelectNative
+                  options={CYLINDER_OPTIONS.map((n) => ({
+                    value: String(n),
+                    label: n === 0 ? "كهرباء / بدون" : String(n),
                   }))}
+                  value={values.cylinders}
+                  onChange={(v) => setValue("cylinders", v)}
+                />
+              </Field>
+              <Field label="عدد الأبواب" error={errors.doors}>
+                <SelectNative
+                  options={DOOR_OPTIONS.map((n) => ({
+                    value: String(n),
+                    label: String(n),
+                  }))}
+                  value={values.doors}
+                  onChange={(v) => setValue("doors", v)}
+                />
+              </Field>
+              <Field label="عدد المقاعد" error={errors.seats}>
+                <SelectNative
+                  options={SEAT_OPTIONS.map((n) => ({
+                    value: String(n),
+                    label: String(n),
+                  }))}
+                  value={values.seats}
+                  onChange={(v) => setValue("seats", v)}
                 />
               </Field>
             </div>
           ) : null}
 
           {step === 2 ? (
-            <div className="space-y-4">
-              <Field label="الوصف بالعربية" error={errors.description_ar}>
-                <Textarea
-                  value={values.description_ar}
-                  onChange={(e) => setField("description_ar", e.target.value)}
-                  rows={5}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="الحالة العامة" error={errors.condition}>
+                <SelectNative
+                  options={CONDITION_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.condition}
+                  onChange={(v) =>
+                    setValue("condition", v as VehicleFormValues["condition"])
+                  }
                 />
               </Field>
-              <Field label="الوصف بالإنجليزية (اختياري)" error={errors.description_en}>
-                <Textarea
-                  dir="ltr"
-                  value={values.description_en}
-                  onChange={(e) => setField("description_en", e.target.value)}
-                  rows={4}
+              <Field label="المواصفات الإقليمية" error={errors.regional_specs}>
+                <SelectNative
+                  options={REGIONAL_SPECS_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.regional_specs}
+                  onChange={(v) => setValue("regional_specs", v)}
                 />
+              </Field>
+              <Field label="عدد المفاتيح" error={errors.keys_count}>
+                <Input type="number" min={0} {...register("keys_count")} />
+              </Field>
+              <Field label="عدد الملاك السابقين" error={errors.owners_count}>
+                <Input type="number" min={0} {...register("owners_count")} />
+              </Field>
+              <Field label="سجل الصيانة" error={errors.service_history}>
+                <SelectNative
+                  options={SERVICE_HISTORY_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.service_history}
+                  onChange={(v) => setValue("service_history", v)}
+                />
+              </Field>
+              <Field label="سجل الحوادث" error={errors.accident_history}>
+                <SelectNative
+                  options={ACCIDENT_HISTORY_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.accident_history}
+                  onChange={(v) => setValue("accident_history", v)}
+                />
+              </Field>
+              <Field label="حالة الدهان" error={errors.paint_status}>
+                <SelectNative
+                  options={COMPONENT_STATUS_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.paint_status}
+                  onChange={(v) => setValue("paint_status", v)}
+                />
+              </Field>
+              <Field label="حالة الهيكل (الشاصي)" error={errors.chassis_status}>
+                <SelectNative
+                  options={COMPONENT_STATUS_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.chassis_status}
+                  onChange={(v) => setValue("chassis_status", v)}
+                />
+              </Field>
+              <Field label="حالة المحرك" error={errors.engine_status}>
+                <SelectNative
+                  options={COMPONENT_STATUS_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.engine_status}
+                  onChange={(v) => setValue("engine_status", v)}
+                />
+              </Field>
+              <Field label="حالة القير" error={errors.gearbox_status}>
+                <SelectNative
+                  options={COMPONENT_STATUS_OPTIONS.map((o) => ({
+                    value: o,
+                    label: vehicleLabel(o),
+                  }))}
+                  value={values.gearbox_status}
+                  onChange={(v) => setValue("gearbox_status", v)}
+                />
+              </Field>
+              <Field label="الضمان" error={errors.has_warranty}>
+                <RadioRow
+                  name="has_warranty"
+                  value={hasWarranty}
+                  onChange={(v) =>
+                    setValue("has_warranty", v as "yes" | "no")
+                  }
+                  options={[
+                    { value: "yes", label: "نعم" },
+                    { value: "no", label: "لا" },
+                  ]}
+                />
+              </Field>
+              {hasWarranty === "yes" ? (
+                <Field label="تفاصيل الضمان" error={errors.warranty_details}>
+                  <Input
+                    {...register("warranty_details")}
+                    placeholder="الوكالة / المدة المتبقية"
+                  />
+                </Field>
+              ) : null}
+              <Field
+                label="انتهاء الاستمارة"
+                error={errors.registration_expiry}
+              >
+                <Input type="date" dir="ltr" {...register("registration_expiry")} />
               </Field>
             </div>
           ) : null}
 
           {step === 3 ? (
+            <div className="space-y-6">
+              <div>
+                <p className="mb-3 text-sm font-bold">المزايا والخيارات</p>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {FEATURE_OPTIONS.map((f) => {
+                    const checked = features.includes(f.value);
+                    return (
+                      <label
+                        key={f.value}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+                          checked
+                            ? "border-primary bg-primary/10"
+                            : "hover:bg-muted/50",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={checked}
+                          onChange={() => toggleFeature(f.value)}
+                        />
+                        <span>{f.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <Field label="وصف السيارة" error={errors.description_ar}>
+                <Textarea rows={5} {...register("description_ar")} />
+              </Field>
+            </div>
+          ) : null}
+
+          {step === 4 ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                الحد الأدنى {MIN_VEHICLE_IMAGES} · الأقصى {MAX_VEHICLE_IMAGES} · اسحب لإعادة الترتيب
+                الحد الأدنى {MIN_VEHICLE_IMAGES} · الأقصى {MAX_VEHICLE_IMAGES} ·
+                اسحب لإعادة الترتيب
               </p>
               {errors.images ? (
-                <p className="text-sm font-medium text-destructive">{errors.images}</p>
+                <p className="text-sm font-medium text-destructive">
+                  {errors.images}
+                </p>
               ) : null}
               <Input
                 type="file"
@@ -535,7 +792,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
             </div>
           ) : null}
 
-          {step === 4 ? (
+          {step === 5 ? (
             <div className="space-y-4">
               {errors.documents ? (
                 <p className="text-sm font-medium text-destructive">
@@ -550,7 +807,9 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                 return (
                   <div key={type} className="rounded-xl border p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <p className="text-sm font-bold">{DOC_LABELS[type] ?? type}</p>
+                      <p className="text-sm font-bold">
+                        {DOC_LABELS[type] ?? type}
+                      </p>
                       <span className="text-xs text-muted-foreground">
                         {existing.length} ملف
                       </span>
@@ -610,7 +869,6 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
         </Button>
       </div>
 
-      {/* keep payload helper referenced for future title preview */}
       <span className="sr-only">{formToPayload(values).title}</span>
     </div>
   );
@@ -636,7 +894,7 @@ function Field({
   );
 }
 
-function Select({
+function SelectNative({
   value,
   onChange,
   options,
@@ -658,5 +916,42 @@ function Select({
         </option>
       ))}
     </select>
+  );
+}
+
+function RadioRow({
+  name,
+  value,
+  onChange,
+  options,
+}: {
+  name: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
+  return (
+    <div className="flex flex-wrap gap-3 pt-1">
+      {options.map((o) => (
+        <label
+          key={o.value}
+          className={cn(
+            "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+            value === o.value
+              ? "border-primary bg-primary/10 font-bold"
+              : "border-input",
+          )}
+        >
+          <input
+            type="radio"
+            name={name}
+            className="accent-primary"
+            checked={value === o.value}
+            onChange={() => onChange(o.value)}
+          />
+          {o.label}
+        </label>
+      ))}
+    </div>
   );
 }
