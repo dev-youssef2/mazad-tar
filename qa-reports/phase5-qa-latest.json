@@ -1,0 +1,21 @@
+{
+  "run_id": "p5_1785636683527_d8z8vp",
+  "started_at": "2026-08-02T02:11:23.562Z",
+  "finished_at": "2026-08-02T02:11:32.688Z",
+  "summary": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  "metrics": {},
+  "known_issues": [],
+  "results": [
+    {
+      "suite": "Preflight",
+      "name": "Phase 5 RPCs deployed",
+      "status": "PASS",
+      "duration_ms": 514.0026,
+      "error": null
+    }
+  ]
+}

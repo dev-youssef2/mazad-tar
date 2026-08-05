@@ -15,10 +15,10 @@ export default function DashboardLayout({
         <div className="flex-1 overflow-auto">
           <div className="border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
             <Link href="/" className="font-bold text-primary hover:underline">
-              ← Home
+              ← الرئيسية
             </Link>
             {" · "}
-            لوحة المورد
+            سياراتي
           </div>
           {children}
         </div>

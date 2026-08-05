@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 
-/** Realtime preparation — not wired to UI in Phase 2B. */
+/** Realtime room subscriptions. Session updates are the authoritative hot feed. */
 export const realtimeService = {
   subscribeAuctionSession(
     client: AppSupabaseClient,
@@ -17,16 +17,6 @@ export const realtimeService = {
           schema: "public",
           table: "auction_sessions",
           filter: `id=eq.${sessionId}`,
-        },
-        onChange,
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "bids",
-          filter: `auction_session_id=eq.${sessionId}`,
         },
         onChange,
       )

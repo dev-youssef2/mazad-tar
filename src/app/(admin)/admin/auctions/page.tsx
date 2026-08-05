@@ -5,7 +5,7 @@ export default async function Page() {
   const { dict } = await getServerI18n();
   return (
     <PlaceholderPage
-      title={dict.pages.adminTitle + " — auctions"}
+      title={dict.pages.adminTitle + " — المزادات"}
       description={dict.common.comingSoon}
       mockLabel={dict.common.mockOnly}
       comingSoonLabel={dict.common.comingSoon}

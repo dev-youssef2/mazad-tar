@@ -1,71 +1,69 @@
-import { mockAuctions } from "@/mock/auctions";
-import { getServerI18n } from "@/i18n/server";
-import { AuctionCard } from "@/components/auction/auction-card";
+import type { Metadata } from "next";
+import { createClientOptional } from "@/lib/supabase/server";
+import { parseMarketplaceFilters } from "@/domain/marketplace";
+import { marketplaceService } from "@/services/marketplace-service";
+import { MarketplaceExplorer } from "@/components/marketplace/marketplace-explorer";
 import { Container } from "@/components/ui/container";
-import { PageHeader } from "@/components/ui/page-header";
-import { Badge } from "@/components/ui/badge";
-import { AuctionTabs } from "@/components/auction/auction-tabs";
+import { demoMarketplace } from "@/mock/marketplace-demo";
 
-export default async function AuctionsPage() {
-  const { dict, locale } = await getServerI18n();
-  const live = mockAuctions.filter((a) => a.status === "live");
-  const upcoming = mockAuctions.filter((a) => a.status === "upcoming");
-  const ended = mockAuctions.filter((a) => a.status === "ended");
+export const metadata: Metadata = {
+  title: "مزادات السيارات",
+  description:
+    "تصفح مزادات السيارات حسب الماركة والمزايدة الحالية والمدينة وحالة المزاد في المملكة.",
+  alternates: { canonical: "/auctions" },
+  openGraph: {
+    title: "مزادات السيارات | مزاد طار",
+    description: "ابحث في مزادات السيارات المباشرة والقادمة.",
+    url: "/auctions",
+    type: "website",
+  },
+};
 
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function AuctionsPage({ searchParams }: Props) {
+  const filters = parseMarketplaceFilters(await searchParams);
+  const client = await createClientOptional();
+  const fallback = demoMarketplace.list(filters);
+  const result = client
+    ? await marketplaceService.list(client, filters).catch(() => fallback)
+    : fallback;
+  const liveCount = result.items.filter((item) => item.status === "live").length;
+  const cityCount = new Set(result.items.map((item) => item.city)).size;
+  const today = new Date().toDateString();
+  const endingToday = result.items.filter((item) => new Date(item.endsAt).toDateString() === today).length;
   return (
-    <Container className="py-10">
-      <PageHeader
-        title={dict.pages.auctionsTitle}
-        description={dict.pages.auctionsSub}
-      />
-      <Badge variant="muted" className="mb-6">
-        {dict.common.mockOnly}
-      </Badge>
-      <AuctionTabs
-        labels={{
-          live: `${dict.common.status.live} (${live.length})`,
-          upcoming: `${dict.common.status.upcoming} (${upcoming.length})`,
-          ended: `${dict.common.status.ended} (${ended.length})`,
-        }}
-        panels={{
-          live: (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {live.map((a) => (
-                <AuctionCard
-                  key={a.id}
-                  auction={a}
-                  dict={dict}
-                  locale={locale}
-                />
-              ))}
-            </div>
-          ),
-          upcoming: (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {upcoming.map((a) => (
-                <AuctionCard
-                  key={a.id}
-                  auction={a}
-                  dict={dict}
-                  locale={locale}
-                />
-              ))}
-            </div>
-          ),
-          ended: (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {ended.map((a) => (
-                <AuctionCard
-                  key={a.id}
-                  auction={a}
-                  dict={dict}
-                  locale={locale}
-                />
-              ))}
-            </div>
-          ),
-        }}
-      />
-    </Container>
+    <>
+      <header className="surface-brand overflow-hidden text-white">
+        <Container className="relative py-8 sm:py-10">
+          <div
+            className="absolute -end-20 -top-28 h-72 w-72 rounded-full bg-white/10 blur-3xl"
+            aria-hidden
+          />
+          <p className="text-xs font-bold tracking-wide text-white/70">
+            سوق مزاد طار
+          </p>
+          <h1 className="mt-2 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
+            مزادات السيارات في المملكة
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-white/75">
+            حدد ميزانيتك، راجع معلومات السيارة، وادخل المزاد المناسب لك.
+          </p>
+          <div className="mt-6 grid max-w-3xl grid-cols-2 gap-2 text-xs font-bold sm:grid-cols-4">
+            {[['مزادات مباشرة',liveCount],['سيارة معروضة',result.total],['مدن في النتائج',cityCount],['تنتهي اليوم',endingToday]].map(([label,value])=><div key={label as string} className="rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 backdrop-blur"><strong className="block text-lg text-white">{Number(value).toLocaleString('ar-SA')}</strong><span className="text-white/70">{label as string}</span></div>)}
+          </div>
+        </Container>
+      </header>
+      <Container className="py-6 sm:py-8">
+        <MarketplaceExplorer
+          initial={result}
+          filters={filters}
+          availableItems={result.items}
+          initialError={false}
+        />
+      </Container>
+    </>
   );
 }

@@ -36,6 +36,18 @@ yarn-error.log*
 # vercel
 .vercel
 
+# generated files and build directories
+.artifacts
+artifacts/
+ui-review-screenshots/
+.next-stale-*
+
+# exports and reports
+*.pdf
+*.log
+*.pid
+*.png
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
