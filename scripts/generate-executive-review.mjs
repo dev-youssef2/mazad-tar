@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import puppeteer from 'puppeteer';
@@ -10,13 +10,19 @@ mkdirSync(outputDir, { recursive: true });
 const htmlPath = resolve(outputDir, 'mazad-tar-executive-review.html');
 const pdfPath = resolve(outputDir, 'MazadTar-Executive-Review.pdf');
 
+function imageDataUri(...pathParts) {
+  const buffer = readFileSync(resolve(root, ...pathParts));
+  return `data:image/png;base64,${buffer.toString('base64')}`;
+}
+
 const images = {
-  home: `file://${resolve(root, 'ui-review-screenshots', 'desktop', '01-home.png')}`,
-  auctions: `file://${resolve(root, 'ui-review-screenshots', 'desktop', '02-auctions.png')}`,
-  vehicle: `file://${resolve(root, 'ui-review-screenshots', 'desktop', '03-vehicle-details.png')}`,
-  auction: `file://${resolve(root, 'ui-review-screenshots', 'desktop', '04-live-auction.png')}`,
-  wallet: `file://${resolve(root, 'ui-review-screenshots', 'desktop', '05-wallet.png')}`,
-  admin: `file://${resolve(root, 'ui-review-screenshots', 'desktop', '20-dashboard.png')}`,
+  logo: imageDataUri('public', 'brand', 'mazad-tar-logo-full-transparent.png'),
+  home: imageDataUri('ui-review-screenshots', 'desktop', '01-home.png'),
+  auctions: imageDataUri('ui-review-screenshots', 'desktop', '02-auctions.png'),
+  vehicle: imageDataUri('ui-review-screenshots', 'desktop', '03-vehicle-details.png'),
+  auction: imageDataUri('ui-review-screenshots', 'desktop', '04-live-auction.png'),
+  howItWorks: imageDataUri('ui-review-screenshots', 'desktop', '05-how-it-works.png'),
+  seller: imageDataUri('ui-review-screenshots', 'desktop', '09-seller-entry.png'),
 };
 
 const html = `<!doctype html>
@@ -25,17 +31,21 @@ const html = `<!doctype html>
     <meta charset="utf-8" />
     <title>مراجعة تنفيذية | مزاد طار</title>
     <style>
-      @page { size: A4; margin: 22mm; }
-      html, body { margin: 0; padding: 0; }
-      body { font-family: 'Arial', 'Tahoma', sans-serif; color: #1f2937; background: #fff; line-height: 1.55; }
-      .page { page-break-after: always; width: 100%; min-height: 277mm; box-sizing: border-box; }
-      .content { max-width: 190mm; margin: 0 auto; padding: 16mm 0; }
-      .cover { display: flex; flex-direction: column; justify-content: space-between; min-height: 247mm; padding: 24mm 20mm; background: linear-gradient(135deg, #094d43 0%, #126856 100%); color: #fff; }
+      @page { size: A4; margin: 0; }
+      * { box-sizing: border-box; }
+      html, body { width: 210mm; margin: 0; padding: 0; }
+      body { font-family: 'Arial', 'Tahoma', sans-serif; color: #1f2937; background: #fff; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .page { break-after: page; page-break-after: always; width: 210mm; height: 297mm; padding: 15mm 16mm; overflow: hidden; position: relative; background: #fff; }
+      .page:last-child { break-after: auto; page-break-after: auto; }
+      .content { width: 100%; height: 100%; display: flex; flex-direction: column; }
+      .cover { display: flex; flex-direction: column; height: 297mm; padding: 18mm; background: linear-gradient(135deg, #073f38 0%, #126856 65%, #0f766e 100%); color: #fff; }
       .brand-mark { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-      .brand-mark img { height: 72px; }
-      .cover-title { font-size: 46px; font-weight: 800; margin: 0; line-height: 1.05; }
-      .cover-subtitle { font-size: 22px; margin: 20px 0 0; max-width: 420px; }
+      .brand-mark img { width: 66mm; height: 27mm; object-fit: contain; padding: 3mm 5mm; border-radius: 5mm; background: rgba(255,255,255,0.96); }
+      .cover-title { font-size: 42px; font-weight: 800; margin: 10mm 0 0; line-height: 1.05; }
+      .cover-subtitle { font-size: 19px; margin: 5mm 0 0; max-width: 155mm; }
       .cover-note { font-size: 16px; opacity: 0.85; margin-top: 10px; }
+      .cover-preview { height: 103mm; margin: 8mm 0 6mm; border-radius: 7mm; overflow: hidden; border: 1px solid rgba(255,255,255,0.35); box-shadow: 0 8mm 16mm rgba(3, 25, 23, 0.28); background: #fff; }
+      .cover-preview img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
       .cover-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; }
       .section-title { font-size: 26px; font-weight: 700; margin-bottom: 10px; color: #0f766e; }
       .section-heading { font-size: 22px; font-weight: 700; margin: 0 0 12px; }
@@ -48,11 +58,17 @@ const html = `<!doctype html>
       .stat-card { display: flex; flex-direction: column; justify-content: center; min-height: 116px; }
       .stat-label { font-size: 13px; color: #64748b; margin-bottom: 6px; }
       .stat-value { font-size: 24px; font-weight: 800; color: #0f766e; }
-      .screenshot { width: 100%; border-radius: 18px; overflow: hidden; border: 1px solid #e2e8f0; margin: 18px 0; }
-      .screenshot img { width: 100%; display: block; }
+      .screenshot { width: 100%; height: 82mm; border-radius: 18px; overflow: hidden; border: 1px solid #dbe4ea; margin: 12px 0; background: #f8fafc; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08); }
+      .screenshot img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top; }
+      .screenshot.tall { height: 103mm; }
+      .screenshot.contain img { object-fit: contain; }
+      .screenshot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+      .gallery-card { overflow: hidden; border: 1px solid #dbe4ea; border-radius: 13px; background: #fff; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06); }
+      .gallery-card img { width: 100%; height: 59mm; object-fit: cover; object-position: top; display: block; background: #f8fafc; }
+      .gallery-card span { display: block; padding: 7px 10px; font-size: 12px; font-weight: 700; color: #0f766e; }
       .footnote { font-size: 13px; color: #64748b; margin-top: 14px; }
-      .footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #475569; padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: 18px; }
-      .page-number { text-align: center; font-size: 12px; color: #475569; margin-top: 18px; }
+      .footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #475569; padding-top: 8px; border-top: 1px solid #e2e8f0; margin-top: auto; }
+      .page-number { text-align: center; font-size: 12px; color: #475569; margin: 0; }
       .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
       .quote-box { border-left: 4px solid #0f766e; padding: 14px 16px; background: #f8fafc; border-radius: 14px; margin: 18px 0; }
       ul { padding-inline-start: 20px; margin: 0; }
@@ -68,7 +84,7 @@ const html = `<!doctype html>
     <section class="page cover">
       <div>
         <div class="brand-mark">
-          <img src="${images.home}" alt="مزاد طار" />
+          <img src="${images.logo}" alt="شعار مزاد طار" />
           <div style="text-align:left;">
             <p style="margin:0;font-size:14px;opacity:0.9;">مراجعة تنفيذية</p>
             <p style="margin:8px 0 0;font-size:18px;font-weight:700;">النسخة الأولى للاستعراض</p>
@@ -78,6 +94,7 @@ const html = `<!doctype html>
         <p class="cover-subtitle">عرض موجز لتجربة المزادات الرقمية للسيارات في المملكة. هذا المستند يوضح الحالة الحالية، الإمكانات، والمرحلة التالية من المشروع.</p>
         <p class="cover-note">تاريخ الإصدار: 05 أغسطس 2026</p>
       </div>
+      <div class="cover-preview"><img src="${images.home}" alt="واجهة مزاد طار الرئيسية" /></div>
       <div class="cover-footer">
         <div>
           <p style="margin:0;font-size:14px;opacity:0.88;">Prepared by فريق تطوير مزاد طار</p>
@@ -104,6 +121,7 @@ const html = `<!doctype html>
           <p class="feature-title">الفكرة الرئيسية</p>
           <p class="feature-text">منصة واحدة لعرض المزادات المباشرة والقادمة، مراجعة تفاصيل السيارة، والمشاركة في المزاد بشكل واضح وسريع.</p>
         </div>
+        <div class="screenshot"><img src="${images.home}" alt="الصفحة الرئيسية" /></div>
         <div class="footer-page footer">
           <span>Project Overview</span>
           <span class="page-number">صفحة 2 من 10</span>
@@ -166,6 +184,7 @@ const html = `<!doctype html>
           <li>حفظ سيارات في المفضلة أو مقارنة خيارات مختلفة.</li>
         </ul>
         <div class="quote-box">المنصة تمنح المشتري القدرة على الاستعراض بسرعة واتخاذ قرار المدخلات دون الحاجة لتبديل مصادر متعددة للمعلومات.</div>
+        <div class="screenshot tall"><img src="${images.vehicle}" alt="تفاصيل السيارة" /></div>
         <div class="footer-page footer">
           <span>User Journey</span>
           <span class="page-number">صفحة 5 من 10</span>
@@ -181,7 +200,8 @@ const html = `<!doctype html>
           <div class="feature-card"><p class="feature-title">منصة سعرية موثوقة</p><p class="feature-text">تقديم معلومات واضحة عن السيارة وسجل المزاد لدعم قرار المزايد.</p></div>
           <div class="feature-card"><p class="feature-title">تجربة مراقبة متقدمة</p><p class="feature-text">متابعة حالة المزاد بشكل مستمر من خلال شاشة واحدة تناسب المشترين والمشرفين.</p></div>
         </div>
-        <div class="text-block">الرؤية طويلة المدى تستهدف أن تجعل مزاد طار الوجهة الأولى لمن يبحث عن السرعة والجودة في سوق سيارات المزاد السعودي.</p>
+        <p class="text-block">الرؤية طويلة المدى تستهدف أن تجعل مزاد طار الوجهة الأولى لمن يبحث عن السرعة والجودة في سوق سيارات المزاد السعودي.</p>
+        <div class="screenshot tall"><img src="${images.auction}" alt="غرفة المزاد المباشر" /></div>
         <div class="footer-page footer">
           <span>Platform Vision</span>
           <span class="page-number">صفحة 6 من 10</span>
@@ -232,11 +252,14 @@ const html = `<!doctype html>
     <section class="page">
       <div class="content">
         <div class="section-title">لقطات من المشروع</div>
-        <div class="screenshot"><img src="${images.home}" alt="الرئيسية" /></div>
-        <div class="screenshot"><img src="${images.auctions}" alt="صفحة المزادات" /></div>
-        <div class="screenshot"><img src="${images.vehicle}" alt="تفاصيل السيارة" /></div>
-        <div class="screenshot"><img src="${images.auction}" alt="غرفة المزاد" /></div>
-        <div class="screenshot"><img src="${images.wallet}" alt="عرض المحفظة" /></div>
+        <div class="screenshot-grid">
+          <div class="gallery-card"><img src="${images.home}" alt="الرئيسية" /><span>الصفحة الرئيسية</span></div>
+          <div class="gallery-card"><img src="${images.auctions}" alt="المزادات" /><span>قائمة المزادات</span></div>
+          <div class="gallery-card"><img src="${images.vehicle}" alt="تفاصيل السيارة" /><span>تفاصيل السيارة</span></div>
+          <div class="gallery-card"><img src="${images.auction}" alt="غرفة المزاد" /><span>غرفة المزاد المباشر</span></div>
+          <div class="gallery-card"><img src="${images.howItWorks}" alt="كيف يعمل" /><span>كيف تعمل المنصة</span></div>
+          <div class="gallery-card"><img src="${images.seller}" alt="عرض السيارة" /><span>رحلة البائع</span></div>
+        </div>
         <div class="footer-page footer">
           <span>Screenshots</span>
           <span class="page-number">صفحة 8 من 10</span>
@@ -283,8 +306,12 @@ async function createPdf() {
   const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    await page.pdf({ path: pdfPath, format: 'A4', printBackground: true, margin: { top: '22mm', bottom: '22mm', left: '20mm', right: '20mm' } });
+    page.setDefaultNavigationTimeout(120000);
+    await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.evaluate(async () => {
+      await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
+    });
+    await page.pdf({ path: pdfPath, format: 'A4', preferCSSPageSize: true, printBackground: true, margin: 0 });
   } finally {
     await browser.close();
   }
