@@ -8,9 +8,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { VehicleStatusBadge } from "@/components/seller/vehicle-status-badge";
+import { VehicleDetailsPanel } from "@/components/seller/vehicle-details-panel";
 import { createClientOptional } from "@/lib/supabase/client";
 import { vehicleService } from "@/services/vehicle-service";
 import type { VehicleRow } from "@/repositories/vehicle-repository";
+import type { VehicleMedia } from "@/repositories/vehicle-media-repository";
 import { useAuth } from "@/components/providers/auth-provider";
 
 export default function SellerVehicleViewPage() {
@@ -18,12 +20,16 @@ export default function SellerVehicleViewPage() {
   const id = String(params.id ?? "");
   const { user } = useAuth();
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
+  const [media, setMedia] = useState<VehicleMedia[]>([]);
 
   useEffect(() => {
     const client = createClientOptional();
     if (!client || !id) return;
     void vehicleService.getVehicleBundle(client, id).then((b) => {
-      if (b) setVehicle(b.vehicle);
+      if (b) {
+        setVehicle(b.vehicle);
+        setMedia(b.media);
+      }
     });
   }, [id]);
 
@@ -43,22 +49,43 @@ export default function SellerVehicleViewPage() {
         }
       />
       {vehicle ? (
-        <Card>
-          <CardContent className="space-y-3 p-5">
-            <VehicleStatusBadge status={vehicle.status} />
-            <p className="text-sm text-muted-foreground">
-              {vehicle.city} · {vehicle.year} · VIN: {vehicle.vin || "—"}
-            </p>
-            {vehicle.rejection_reason ? (
-              <p className="text-sm text-destructive">
-                سبب الرفض: {vehicle.rejection_reason}
-              </p>
-            ) : null}
-            <p className="whitespace-pre-wrap text-sm">
-              {vehicle.description_ar || vehicle.description}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-3 p-5">
+              <VehicleStatusBadge status={vehicle.status} />
+              {vehicle.rejection_reason ? (
+                <p className="text-sm text-destructive">
+                  سبب الرفض: {vehicle.rejection_reason}
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <VehicleDetailsPanel vehicle={vehicle} />
+
+          {media.length > 0 ? (
+            <Card>
+              <CardContent className="p-5">
+                <p className="mb-3 text-sm font-bold">الصور</p>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {media.map((m) => (
+                    <li
+                      key={m.id}
+                      className="overflow-hidden rounded-xl border"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={m.url}
+                        alt=""
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
       ) : (
         <p className="text-sm text-muted-foreground">جاري التحميل…</p>
       )}

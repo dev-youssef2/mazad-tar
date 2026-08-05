@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/i18n/context";
 import { createClientOptional } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -15,6 +15,9 @@ import { AuthMessage } from "@/components/auth/auth-message";
 export function RegisterForm() {
   const { dict, locale } = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawNextPath = searchParams.get("next");
+  const nextPath = rawNextPath?.startsWith("/") && !rawNextPath.startsWith("//") ? rawNextPath : "/";
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +45,7 @@ export function RegisterForm() {
         client,
         { email, password, fullName },
         {
-          emailRedirectTo: `${origin}/auth/callback`,
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
           locale,
         },
       );
@@ -51,10 +54,12 @@ export function RegisterForm() {
         return;
       }
       if (result.message) {
+        // Email confirmation may be required — stay on page so user can read it
         setSuccess(result.message);
+        return;
       }
       router.refresh();
-      router.push("/");
+      router.push(nextPath);
     } catch {
       setError(dict.auth.genericError);
     } finally {
@@ -107,7 +112,7 @@ export function RegisterForm() {
       </Button>
       <p className="text-center text-sm text-muted-foreground">
         {dict.auth.hasAccount}{" "}
-        <Link href="/login" className="font-bold text-primary hover:underline">
+        <Link href={nextPath === "/" ? "/login" : `/login?next=${encodeURIComponent(nextPath)}`} className="font-bold text-primary hover:underline">
           {dict.auth.loginLink}
         </Link>
       </p>

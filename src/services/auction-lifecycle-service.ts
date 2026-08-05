@@ -65,6 +65,22 @@ export const auctionLifecycleService = {
     if (error) throw mapRpcError(error.message);
     return data as AuctionSessionRow;
   },
+
+  async configureRules(
+    client: AppSupabaseClient,
+    sessionId: string,
+    rules: { reservePrice?: number | null; extensionWindowSeconds?: number; extensionSeconds?: number; maxExtensions?: number },
+  ): Promise<AuctionSessionRow> {
+    const { data, error } = await client.rpc("admin_configure_auction_rules", {
+      p_session_id: sessionId,
+      p_reserve_price: rules.reservePrice ?? null,
+      p_extension_window_seconds: rules.extensionWindowSeconds ?? null,
+      p_extension_seconds: rules.extensionSeconds ?? null,
+      p_max_extensions: rules.maxExtensions ?? null,
+    });
+    if (error) throw mapRpcError(error.message);
+    return data as AuctionSessionRow;
+  },
 };
 
 function mapRpcError(message: string): Error {

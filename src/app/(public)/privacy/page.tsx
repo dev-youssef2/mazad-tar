@@ -1,14 +1,17 @@
-import { getServerI18n } from "@/i18n/server";
-import { PlaceholderPage } from "@/components/ui/placeholder-page";
+import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/page-header";
 
-export default async function Page() {
-  const { dict } = await getServerI18n();
-  return (
-    <PlaceholderPage
-      title={dict.pages.privacyTitle}
-      description={dict.common.comingSoon}
-      mockLabel={dict.common.mockOnly}
-      comingSoonLabel={dict.common.comingSoon}
-    />
-  );
+export const metadata = { title: "سياسة الخصوصية" };
+
+const sections = [
+  ["البيانات التي نستخدمها", "قد تشمل البيانات معلومات الحساب والتواصل، وبيانات السيارات التي يقدمها العارض، وسجل المشاركة في المزادات، والمعلومات اللازمة لتشغيل الخدمة وحماية المستخدمين."],
+  ["لماذا نستخدم البيانات", "نستخدم البيانات لتشغيل الحسابات والمزادات، وعرض حالة المشاركة، وتحسين تجربة السوق، ومنع إساءة الاستخدام، والوفاء بالمتطلبات النظامية عند انطباقها."],
+  ["مشاركة البيانات", "لا نعرض بيانات شخصية حساسة للعامة. قد تُشارك البيانات بالقدر اللازم مع مزودي الخدمة أو الجهات المختصة أو أطراف الصفقة عند وجود أساس نظامي وتشغيلي لذلك."],
+  ["حفظ البيانات وحمايتها", "نحتفظ بالبيانات للمدة اللازمة لتقديم الخدمة والالتزامات المرتبطة بها، ونطبق ضوابط وصول وحماية مناسبة. لا توجد وسيلة تقنية تضمن الحماية المطلقة، لذلك نراجع الضوابط باستمرار."],
+  ["خيارات المستخدم", "يمكن للمستخدم مراجعة معلومات حسابه وطلب تصحيح البيانات غير الدقيقة أو الاستفسار عن استخدامها عبر قناة التواصل الرسمية عند نشرها."],
+  ["بيانات المتصفح", "قد تحفظ المنصة اختيارات مثل اللغة والمفضلة والمقارنة وعمليات البحث الأخيرة على جهاز المستخدم لتحسين تجربته."],
+];
+
+export default function PrivacyPage() {
+  return <Container className="py-10 sm:py-14"><PageHeader title="سياسة الخصوصية" description="كيف نتعامل مع البيانات اللازمة لتشغيل مزاد طار وحماية التجربة." /><div className="max-w-4xl space-y-4">{sections.map(([title, text]) => <section key={title} className="rounded-2xl border bg-card p-5 sm:p-6"><h2 className="text-lg font-black">{title}</h2><p className="mt-2 text-sm leading-7 text-muted-foreground">{text}</p></section>)}</div></Container>;
 }

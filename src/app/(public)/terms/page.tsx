@@ -1,14 +1,17 @@
-import { getServerI18n } from "@/i18n/server";
-import { PlaceholderPage } from "@/components/ui/placeholder-page";
+import { Container } from "@/components/ui/container";
+import { PageHeader } from "@/components/ui/page-header";
 
-export default async function Page() {
-  const { dict } = await getServerI18n();
-  return (
-    <PlaceholderPage
-      title={dict.pages.termsTitle}
-      description={dict.common.comingSoon}
-      mockLabel={dict.common.mockOnly}
-      comingSoonLabel={dict.common.comingSoon}
-    />
-  );
+export const metadata = { title: "شروط الاستخدام" };
+
+const sections = [
+  ["استخدام المنصة", "تُستخدم مزاد طار لاستعراض السيارات والمشاركة في المزادات وفق حالة الحساب ومتطلبات كل مزاد. يجب تقديم معلومات صحيحة وعدم استخدام المنصة بطريقة تضر بالمستخدمين أو تؤثر في نزاهة المزايدة."],
+  ["معلومات السيارات", "تُعرض معلومات السيارة وفق البيانات والمستندات المنشورة. على المشتري مراجعة الفحص والحالة والمعلومات غير المتاحة قبل المزايدة، ولا تُعد الصور أو الملخصات بديلًا عن الفحص المتخصص."],
+  ["المزايدات", "المزايدة المسجلة عبر القنوات المعتمدة تخضع لحالة المزاد والوقت المحدد والحد الأدنى للمزايدة التالية ومتطلبات المشاركة. لا يمكن للعارض المزايدة على سيارته."],
+  ["العربون والالتزامات", "قد تتطلب المشاركة حجز عربون بالقيمة الموضحة قبل دخول المزاد. تظهر حالة العربون والخطوات اللاحقة داخل الحساب عند تفعيلها، وتخضع عملية البيع لاعتماد النتيجة وإجراءات المنصة."],
+  ["حساب المستخدم", "المستخدم مسؤول عن حماية بيانات الدخول وعن الأنشطة التي تتم من حسابه. يحق للمنصة تقييد الحساب عند الاشتباه في استخدام مخالف أو عند الحاجة إلى مراجعة إضافية."],
+  ["نماذج العرض", "قد تعرض المنصة نماذج توضيحية قبل نشر المخزون الفعلي، ويظهر ذلك بوضوح داخل صفحة السيارة أو المزاد."],
+];
+
+export default function TermsPage() {
+  return <Container className="py-10 sm:py-14"><PageHeader title="شروط الاستخدام" description="القواعد الأساسية لاستخدام مزاد طار والمشاركة في المزادات." /><div className="max-w-4xl space-y-4">{sections.map(([title, text]) => <section key={title} className="rounded-2xl border bg-card p-5 sm:p-6"><h2 className="text-lg font-black">{title}</h2><p className="mt-2 text-sm leading-7 text-muted-foreground">{text}</p></section>)}</div></Container>;
 }

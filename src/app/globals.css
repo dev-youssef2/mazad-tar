@@ -15,7 +15,7 @@
   --secondary-foreground: 222 47% 11%;
   --muted: 210 40% 96%;
   --muted-foreground: 215 16% 40%;
-  --accent: 38 92% 50%;
+  --accent: 42 63% 52%;
   --accent-foreground: 26 50% 12%;
   --destructive: 0 72% 45%;
   --destructive-foreground: 0 0% 100%;
@@ -137,6 +137,24 @@
 }
 
 @layer components {
+  .marketplace-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: .3;
+    background-image: radial-gradient(rgb(255 255 255 / .15) .55px, transparent .55px);
+    background-size: 4px 4px;
+    mask-image: linear-gradient(to bottom, black, transparent 82%);
+  }
+
+  .marketplace-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 -90px 110px rgb(0 16 15 / .28), inset 0 40px 90px rgb(33 181 158 / .06);
+  }
   .container-page {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
@@ -224,12 +242,10 @@
   }
 
   .surface-brand {
-    background: linear-gradient(
-      135deg,
-      hsl(var(--brand-deep)) 0%,
-      hsl(var(--brand-mid)) 48%,
-      hsl(174 55% 32%) 100%
-    );
+    background:
+      radial-gradient(circle at 12% 18%, hsl(var(--brand-glow) / .28), transparent 30%),
+      radial-gradient(circle at 82% 72%, hsl(var(--accent) / .12), transparent 28%),
+      linear-gradient(135deg, hsl(var(--brand-deep)) 0%, hsl(var(--brand-mid)) 52%, hsl(174 55% 32%) 100%);
   }
 
   .card-interactive {
@@ -289,9 +305,55 @@
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
+
+  .brand-glass {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-sm);
+  }
 }
 
 @layer utilities {
+  @keyframes auction-timer-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-1px); }
+    75% { transform: translateX(1px); }
+  }
+
+  .auction-timer-shake { animation: auction-timer-shake .35s ease-in-out infinite; }
+
+  .auction-cta {
+    min-height: 3.5rem;
+    font-size: 1rem;
+    color: white;
+    border: 1px solid hsl(44 48% 62% / .42);
+    background: linear-gradient(125deg, hsl(var(--primary)) 0%, hsl(174 65% 31%) 64%, hsl(44 52% 52%) 100%);
+    box-shadow: 0 10px 24px hsl(var(--primary) / .22), inset 0 1px 0 rgb(255 255 255 / .18);
+    text-shadow: 0 1px 2px rgb(0 0 0 / .2);
+    transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+  }
+
+  .auction-cta:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.025) saturate(1.02);
+    box-shadow: 0 14px 30px hsl(var(--primary) / .3), 0 0 18px hsl(44 52% 52% / .12), inset 0 1px 0 rgb(255 255 255 / .22);
+  }
+
+  .auction-cta:active {
+    transform: translateY(0);
+    box-shadow: 0 6px 16px hsl(var(--primary) / .22), inset 0 1px 0 rgb(255 255 255 / .14);
+  }
+
+  .auction-cta:disabled { transform: none; box-shadow: none; opacity: .58; }
+
+  .auction-info-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+
+  .auction-info-card:hover { transform: translateY(-2px); border-color: hsl(var(--primary) / .25); box-shadow: var(--shadow-sm); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .auction-timer-shake, .auction-cta, .auction-info-card { animation: none !important; transition: none !important; transform: none !important; }
+  }
+
   .text-balance {
     text-wrap: balance;
   }

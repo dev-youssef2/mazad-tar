@@ -10,28 +10,54 @@ export type AuthResult =
   | { ok: true; message?: string }
   | { ok: false; message: string };
 
-function mapAuthError(message: string, locale: "ar" | "en" = "ar"): string {
-  const m = message.toLowerCase();
+function mapAuthError(
+  message: string,
+  locale: "ar" | "en" = "ar",
+  code?: string,
+): string {
+  const m = (message || "").toLowerCase();
+  const c = (code || "").toLowerCase();
+
+  if (
+    c === "over_email_send_rate_limit" ||
+    m.includes("email rate limit") ||
+    m.includes("over_email_send_rate_limit")
+  ) {
+    return locale === "ar"
+      ? "تم تجاوز حد إرسال البريد من Supabase. للتطوير: عطّل Confirm email من Authentication → Providers → Email، أو انتظر ساعة وحاول ببريد آخر."
+      : "Supabase email send rate limit hit. For local dev: disable Confirm email under Authentication → Providers → Email, or wait and try another address.";
+  }
+
   if (m.includes("invalid login") || m.includes("invalid credentials")) {
     return locale === "ar"
       ? "البريد أو كلمة المرور غير صحيحة."
       : "Invalid email or password.";
   }
-  if (m.includes("already registered") || m.includes("user already")) {
+  if (
+    m.includes("already registered") ||
+    m.includes("user already") ||
+    c === "user_already_exists"
+  ) {
     return locale === "ar"
       ? "هذا البريد مسجّل مسبقًا."
       : "Email already registered.";
   }
-  if (m.includes("password")) {
+  if (m.includes("password should") || m.includes("weak password")) {
     return locale === "ar"
       ? "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل."
       : "Weak password. Use at least 6 characters.";
   }
-  if (m.includes("rate") || m.includes("security")) {
+  if (c === "over_request_rate_limit" || m.includes("request rate limit")) {
     return locale === "ar"
-      ? "محاولات كثيرة. حاول لاحقًا."
-      : "Too many attempts. Try later.";
+      ? "طلبات كثيرة جدًا. انتظر دقيقة ثم حاول."
+      : "Too many requests. Wait a minute and try again.";
   }
+  if (m.includes("signup is disabled") || m.includes("signups not allowed")) {
+    return locale === "ar"
+      ? "التسجيل معطّل في إعدادات Supabase."
+      : "Signups are disabled in Supabase settings.";
+  }
+  // Do not map bare "security" — matches unrelated messages incorrectly
   return locale === "ar"
     ? message || "حدث خطأ."
     : message || "Something went wrong.";
@@ -52,14 +78,29 @@ export const authService = {
         emailRedirectTo: options?.emailRedirectTo,
       },
     });
-    if (error) return { ok: false, message: mapAuthError(error.message, locale) };
+    if (error) {
+      return {
+        ok: false,
+        message: mapAuthError(error.message, locale, error.code),
+      };
+    }
+    // Fake success when email already exists (identities empty) — be honest
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      return {
+        ok: false,
+        message:
+          locale === "ar"
+            ? "هذا البريد مسجّل مسبقًا. سجّل الدخول بدلًا من إنشاء حساب."
+            : "This email is already registered. Sign in instead.",
+      };
+    }
     if (data.user && !data.session) {
       return {
         ok: true,
         message:
           locale === "ar"
-            ? "تم إنشاء الحساب. راجع بريدك إن لزم التفعيل."
-            : "Account created. Check email if confirmation is required.",
+            ? "تم إنشاء الحساب. إن كان تأكيد البريد مفعّلًا، راجع صندوق الوارد."
+            : "Account created. If email confirmation is on, check your inbox.",
       };
     }
     return { ok: true };
@@ -75,7 +116,12 @@ export const authService = {
       email: email.trim(),
       password,
     });
-    if (error) return { ok: false, message: mapAuthError(error.message, locale) };
+    if (error) {
+      return {
+        ok: false,
+        message: mapAuthError(error.message, locale, error.code),
+      };
+    }
     return { ok: true };
   },
 
@@ -94,7 +140,12 @@ export const authService = {
     const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,
     });
-    if (error) return { ok: false, message: mapAuthError(error.message, locale) };
+    if (error) {
+      return {
+        ok: false,
+        message: mapAuthError(error.message, locale, error.code),
+      };
+    }
     return {
       ok: true,
       message:
@@ -110,7 +161,12 @@ export const authService = {
     locale: "ar" | "en" = "ar",
   ): Promise<AuthResult> {
     const { error } = await client.auth.updateUser({ password });
-    if (error) return { ok: false, message: mapAuthError(error.message, locale) };
+    if (error) {
+      return {
+        ok: false,
+        message: mapAuthError(error.message, locale, error.code),
+      };
+    }
     return {
       ok: true,
       message:

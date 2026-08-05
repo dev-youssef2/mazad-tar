@@ -1,85 +1,76 @@
-import { mockAuctions } from "@/mock/auctions";
-import { mockVehicles } from "@/mock/vehicles";
-import { getServerI18n } from "@/i18n/server";
-import { AuctionCard } from "@/components/auction/auction-card";
-import { Container } from "@/components/ui/container";
-import { HeroSection } from "@/components/home/hero-section";
-import { SectionHeader } from "@/components/home/section-header";
-import { FeaturedVehiclesSection } from "@/components/home/featured-vehicles-section";
+import type { Metadata } from "next";
+import { createClientOptional } from "@/lib/supabase/server";
+import { marketplaceService } from "@/services/marketplace-service";
+import { demoMarketplace } from "@/mock/marketplace-demo";
+import { MarketplaceHero } from "@/components/marketplace/marketplace-hero";
+import { MarketplaceSection } from "@/components/marketplace/marketplace-section";
 import { ServicesSection } from "@/components/home/services-section";
 import { TrustSection } from "@/components/home/trust-section";
+import { ExploreMarketplace, HomeFaq, MarketplaceStats } from "@/components/home/marketplace-discovery";
+import { getServerI18n } from "@/i18n/server";
+
+export const metadata: Metadata = {
+  title: "مزادات السيارات في السعودية",
+  description:
+    "تابع مزادات السيارات المباشرة ومعلومات السيارات المعروضة في مختلف مدن المملكة على مزاد طار.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "مزاد طار | سوق مزادات السيارات",
+    description: "مزادات سيارات مباشرة وتجربة شراء موثوقة في السعودية.",
+    type: "website",
+    url: "/",
+  },
+};
 
 export default async function HomePage() {
-  const { dict, dir, locale } = await getServerI18n();
-  const live = mockAuctions.filter((a) => a.status === "live");
-  const upcoming = mockAuctions.filter((a) => a.status === "upcoming");
-  const featuredVehicles = mockVehicles.slice(0, 4);
-
+  const client = await createClientOptional();
+  const discovery = client
+    ? await marketplaceService.landing(client).catch(() => null)
+    : null;
+  const data = discovery ?? demoMarketplace.landing();
+  const primaryIds = new Set([...data.live, ...data.endingSoon].map((item) => item.id));
+  const active = [...data.all].filter((item) => !primaryIds.has(item.id)).sort((a, b) => b.bidCount + b.participantCount - a.bidCount - a.participantCount).slice(0, 4);
+  const discoveryIds = new Set([...primaryIds, ...active.map((item) => item.id)]);
+  const newest = [...data.all].filter((item) => !discoveryIds.has(item.id)).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 4);
+  const { dict } = await getServerI18n();
   return (
     <div>
-      <HeroSection
-        dict={dict}
-        locale={locale}
-        dir={dir}
-        liveCount={live.length}
-        highlight={live[0] ?? upcoming[0]}
+      <MarketplaceHero
+        highlight={data.live[0] ?? data.featured[0]}
+        liveCount={data.live.length}
+        totalCount={data.all.length}
       />
-
-      <section className="py-10 sm:py-12" aria-labelledby="home-live-title">
-        <Container>
-          <SectionHeader
-            id="home-live-title"
-            title={dict.home.liveSection}
-            href="/auctions"
-            linkLabel={dict.common.viewAll}
-            dir={dir}
-          />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {live.map((auction, i) => (
-              <AuctionCard
-                key={auction.id}
-                auction={auction}
-                dict={dict}
-                locale={locale}
-                priority={i === 0}
-              />
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      <section
-        className="border-t bg-muted/20 py-10 sm:py-12"
-        aria-labelledby="home-upcoming-title"
-      >
-        <Container>
-          <SectionHeader
-            id="home-upcoming-title"
-            title={dict.home.upcomingSection}
-            href="/auctions"
-            linkLabel={dict.common.viewAll}
-            dir={dir}
-          />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {upcoming.map((auction) => (
-              <AuctionCard
-                key={auction.id}
-                auction={auction}
-                dict={dict}
-                locale={locale}
-              />
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      <FeaturedVehiclesSection
-        vehicles={featuredVehicles}
-        dict={dict}
-        dir={dir}
+      <MarketplaceStats items={data.all} />
+      <MarketplaceSection
+        id="live-auctions"
+        title="مزادات مباشرة الآن"
+        eyebrow="مزادات مباشرة"
+        items={data.live}
       />
+      <MarketplaceSection
+        id="ending-soon"
+        title="تنتهي قريبًا"
+        eyebrow="الوقت المتبقي واضح على كل مزاد"
+        items={data.endingSoon}
+        muted
+      />
+      <MarketplaceSection
+        id="most-active"
+        title="الأعلى نشاطًا"
+        eyebrow="حسب عدد المزايدات والمشاركين"
+        items={active}
+      />
+      <MarketplaceSection
+        id="recent-vehicles"
+        title="أحدث السيارات"
+        eyebrow="أضيفت حديثًا"
+        items={newest}
+        muted
+      />
+      <ExploreMarketplace items={data.all} />
       <ServicesSection dict={dict} />
       <TrustSection dict={dict} />
+      <HomeFaq />
     </div>
   );
 }
