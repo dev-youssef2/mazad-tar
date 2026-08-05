@@ -83,7 +83,7 @@ type Props = { vehicleId?: string };
 
 export function VehicleWizard({ vehicleId: initialId }: Props) {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isPresentationAccount } = useAuth();
   const [step, setStep] = useState(0);
   const form = useForm<VehicleFormValues>({
     defaultValues: emptyVehicleForm(),
@@ -102,6 +102,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   const [busy, setBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [loadingVehicle, setLoadingVehicle] = useState(Boolean(initialId));
+  const [submitted, setSubmitted] = useState(false);
 
   const client = useMemo(() => createClientOptional(), []);
   const features = watch("features") ?? [];
@@ -150,7 +151,13 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }, [initialId, client, user, reset]);
 
   async function ensureVehicleSaved(): Promise<string> {
-    if (!client || !user) throw new Error("يلزم تسجيل الدخول");
+    if (!user) throw new Error("يلزم تسجيل الدخول");
+    if (isPresentationAccount) {
+      const id = vehicleId ?? `vehicle-${Date.now()}`;
+      setVehicleId(id);
+      return id;
+    }
+    if (!client) throw new Error("تعذر حفظ البيانات الآن");
     const current = getValues();
     if (vehicleId) {
       await vehicleService.saveDraft(client, user.id, current, vehicleId);
@@ -204,7 +211,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     try {
       const id = await ensureVehicleSaved();
       setBanner({ type: "success", text: "تم حفظ المسودة" });
-      if (!initialId) {
+      if (!initialId && !isPresentationAccount) {
         router.replace(`/dashboard/vehicles/${id}/edit`);
       }
     } catch (err) {
@@ -218,7 +225,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function submitReview() {
-    if (!client || !user) return;
+    if (!user || (!client && !isPresentationAccount)) return;
     const current = getValues();
     const e = {
       ...validateStep1(current),
@@ -243,7 +250,26 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
-      await vehicleService.submitForReview(client, user.id, current, id);
+      if (isPresentationAccount) {
+        window.localStorage.setItem(
+          "mazadtar:submitted-vehicle",
+          JSON.stringify({
+            id,
+            title: `${current.make} ${current.model} ${current.year}`,
+            city: current.city,
+            year: current.year,
+            status: "pending_review",
+            submittedAt: new Date().toISOString(),
+          }),
+        );
+        setBanner({
+          type: "success",
+          text: "تم استلام طلب إضافة السيارة بنجاح، وسيتم مراجعته قبل نشرها.",
+        });
+        setSubmitted(true);
+        return;
+      }
+      await vehicleService.submitForReview(client!, user.id, current, id);
       setBanner({ type: "success", text: "تم الإرسال للمراجعة" });
       router.push("/dashboard/vehicles?status=pending_review");
       router.refresh();
@@ -258,14 +284,35 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function onImagesSelected(files: FileList | null) {
-    if (!files?.length || !client || !user) return;
+    if (!files?.length || !user || (!client && !isPresentationAccount)) return;
     setBusy(true);
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
+      if (isPresentationAccount) {
+        const selected = Array.from(files).slice(
+          0,
+          Math.max(0, MAX_VEHICLE_IMAGES - media.length),
+        );
+        const createdAt = new Date().toISOString();
+        setMedia((current) => [
+          ...current,
+          ...selected.map((file, index) => ({
+            id: `image-${Date.now()}-${index}`,
+            vehicle_id: id,
+            url: URL.createObjectURL(file),
+            sort_order: current.length + index,
+            is_cover: current.length === 0 && index === 0,
+            media_type: "image" as const,
+            created_at: createdAt,
+          })),
+        ]);
+        setBanner({ type: "success", text: "تم رفع الصور بنجاح" });
+        return;
+      }
       for (const file of Array.from(files)) {
         if (media.length >= MAX_VEHICLE_IMAGES) break;
-        await vehicleService.uploadImage(client, user.id, id, file);
+        await vehicleService.uploadImage(client!, user.id, id, file);
       }
       await reloadMediaDocs(id);
     } catch (err) {
@@ -279,12 +326,28 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function onDocSelected(docType: DocType, file: File | null) {
-    if (!file || !client || !user) return;
+    if (!file || !user || (!client && !isPresentationAccount)) return;
     setBusy(true);
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
-      await vehicleService.uploadDocument(client, user.id, id, file, docType);
+      if (isPresentationAccount) {
+        setDocuments((current) => [
+          ...current.filter((document) => document.doc_type !== docType),
+          {
+            id: `document-${docType}-${Date.now()}`,
+            vehicle_id: id,
+            uploaded_by: user.id,
+            doc_type: docType,
+            url: "#",
+            file_name: file.name,
+            created_at: new Date().toISOString(),
+          },
+        ]);
+        setBanner({ type: "success", text: "تم رفع المستند بنجاح" });
+        return;
+      }
+      await vehicleService.uploadDocument(client!, user.id, id, file, docType);
       await reloadMediaDocs(id);
     } catch (err) {
       setBanner({
@@ -297,10 +360,14 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function removeMedia(id: string) {
-    if (!client || !vehicleId) return;
+    if (!vehicleId || (!client && !isPresentationAccount)) return;
     setBusy(true);
     try {
-      await vehicleMediaRepository.delete(client, id);
+      if (isPresentationAccount) {
+        setMedia((current) => current.filter((item) => item.id !== id));
+        return;
+      }
+      await vehicleMediaRepository.delete(client!, id);
       await reloadMediaDocs(vehicleId);
     } catch (err) {
       setBanner({
@@ -313,13 +380,19 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function setCover(id: string) {
-    if (!client || !vehicleId) return;
-    await vehicleMediaRepository.setCover(client, vehicleId, id);
+    if (!vehicleId || (!client && !isPresentationAccount)) return;
+    if (isPresentationAccount) {
+      setMedia((current) =>
+        current.map((item) => ({ ...item, is_cover: item.id === id })),
+      );
+      return;
+    }
+    await vehicleMediaRepository.setCover(client!, vehicleId, id);
     await reloadMediaDocs(vehicleId);
   }
 
   async function onDropReorder(targetId: string) {
-    if (!dragId || !client || !vehicleId || dragId === targetId) return;
+    if (!dragId || !vehicleId || dragId === targetId || (!client && !isPresentationAccount)) return;
     const ids = media.map((m) => m.id);
     const from = ids.indexOf(dragId);
     const to = ids.indexOf(targetId);
@@ -330,7 +403,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
       const map = new Map(prev.map((m) => [m.id, m]));
       return ids.map((id, i) => ({ ...map.get(id)!, sort_order: i }));
     });
-    await vehicleMediaRepository.reorder(client, ids);
+    if (!isPresentationAccount) await vehicleMediaRepository.reorder(client!, ids);
     setDragId(null);
   }
 
@@ -341,7 +414,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setValue("features", next, { shouldDirty: true });
   }
 
-  if (!isSupabaseConfigured()) {
+  if (!isSupabaseConfigured() && !isPresentationAccount) {
     return (
       <AuthMessage type="info">خدمة إضافة السيارات غير متاحة الآن. حاول مرة ثانية بعد قليل.</AuthMessage>
     );
@@ -357,6 +430,24 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
           دخول
         </a>
       </AuthMessage>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <Card className="overflow-hidden border-primary/20 shadow-card">
+        <CardContent className="p-6 text-center sm:p-10">
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-100 text-3xl text-emerald-700">✓</span>
+          <h2 className="mt-5 text-2xl font-black">تم استلام طلبك بنجاح</h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+            تم استلام طلب إضافة السيارة بنجاح، وسيتم مراجعته قبل نشرها.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
+            <Button type="button" onClick={() => router.push("/dashboard/vehicles")}>عرض سياراتي</Button>
+            <Button type="button" variant="outline" onClick={() => { reset(emptyVehicleForm()); setMedia([]); setDocuments([]); setVehicleId(undefined); setSubmitted(false); setStep(0); }}>إضافة سيارة أخرى</Button>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 

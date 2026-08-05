@@ -193,7 +193,7 @@ export function MarketplaceExplorer({
         {[
           ["all", "كل السيارات"],
           ["live", "مزادات مباشرة"],
-          ["upcoming", "تفتح قريب"],
+          ["upcoming", "مزادات قادمة"],
           ["ended", "انتهت"],
         ].map(([value, label]) => (
           <Link
@@ -377,7 +377,7 @@ export function MarketplaceExplorer({
               >
                 <option value="all">الكل</option>
                 <option value="live">مزاد مباشر</option>
-                <option value="upcoming">يفتح قريب</option>
+                <option value="upcoming">مزاد قادم</option>
                 <option value="paused">المزاد متوقف</option>
                 <option value="ended">انتهى</option>
               </SelectField>

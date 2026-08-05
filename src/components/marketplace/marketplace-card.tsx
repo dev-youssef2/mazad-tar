@@ -58,7 +58,7 @@ export function MarketplaceCard({
   priority?: boolean;
   compact?: boolean;
 }) {
-  const { user } = useAuth();
+  const { user, isPresentationAccount } = useAuth();
   const [favorite, setFavorite] = useState(false);
   const [compared, setCompared] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,14 +76,14 @@ export function MarketplaceCard({
     setCompared(
       readStoredList(MARKETPLACE_STORAGE.compare).includes(item.vehicleId),
     );
-    if (!user) return;
+    if (!user || isPresentationAccount) return;
     const client = createClientOptional();
     if (!client) return;
     void favoritesRepository
       .listVehicleIds(client, user.id)
       .then((ids) => setFavorite(ids.includes(item.vehicleId)))
       .catch(() => undefined);
-  }, [item.vehicleId, user]);
+  }, [item.vehicleId, user, isPresentationAccount]);
 
   async function toggleFavorite() {
     if (busy) return;
@@ -92,7 +92,7 @@ export function MarketplaceCard({
     try {
       setFavorite(next);
       toggleStoredId(MARKETPLACE_STORAGE.favorites, item.vehicleId);
-      if (user) {
+      if (user && !isPresentationAccount) {
         const client = createClientOptional();
         if (client) {
           if (next)
@@ -165,7 +165,7 @@ export function MarketplaceCard({
     item.status === "live"
       ? "مزاد مباشر"
       : item.status === "upcoming"
-        ? "يفتح قريب"
+        ? "مزاد قادم"
         : item.status === "paused"
           ? "المزاد متوقف"
           : "انتهى المزاد";
@@ -179,7 +179,7 @@ export function MarketplaceCard({
           : "softEnded";
   const timeLabel =
     item.status === "upcoming"
-      ? `يفتح بعد ${remaining(target)}`
+      ? `يبدأ بعد ${remaining(target)}`
       : item.status === "ended"
         ? `انتهى قبل ${elapsed(target)}`
         : `باقي ${remaining(target)}`;

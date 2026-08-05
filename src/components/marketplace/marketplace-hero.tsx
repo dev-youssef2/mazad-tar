@@ -30,7 +30,7 @@ export function MarketplaceHero({
     highlight?.status === "live"
       ? "مزاد مباشر"
       : highlight?.status === "upcoming"
-        ? "يفتح قريب"
+        ? "مزاد قادم"
         : highlight?.status === "ended"
           ? "انتهى المزاد"
           : "المزاد متوقف";
@@ -68,9 +68,11 @@ export function MarketplaceHero({
               id="marketplace-hero-title"
               className="text-balance text-4xl font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-[3.6rem]"
             >
-              بدأ المزاد.
+              مزادات السيارات تبدأ هنا.
               <br />
-              <span className="text-[#6ee7d8]">والفرصة ما تنتظر.</span>
+              <span className="mt-2 inline-block text-[.68em] font-extrabold leading-[1.45] text-[#6ee7d8] sm:text-[.64em]">
+                شفافية في العرض.. وثقة في المزايدة.
+              </span>
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-7 text-white/75 sm:text-base sm:leading-8">
               مزادات سيارات مباشرة من مختلف مدن المملكة. استعرض تفاصيل السيارة،

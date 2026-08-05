@@ -33,7 +33,7 @@ export default function SellerDashboardPage() {
   return (
     <Container className="py-8 sm:py-10">
       <PageHeader
-        title="مرحبًا عبدالله"
+        title="مرحبًا أبو سلطان"
         description="تابع سياراتك، وراجع حالة كل إعلان من مكان واحد."
         actions={
           <Button asChild>

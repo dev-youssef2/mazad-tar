@@ -8,10 +8,8 @@ import {
   ShieldCheck,
   Users,
   Eye,
-  Info,
   MapPin,
   UserRound,
-  Crown,
   CalendarDays,
   Car,
   ChevronLeft,
@@ -145,7 +143,7 @@ export function LiveAuctionRoom({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [successFlash, setSuccessFlash] = useState(false);
-  const [showcaseRole, setShowcaseRole] = useState<ShowcaseRole>("visitor");
+  const [showcaseRole, setShowcaseRole] = useState<ShowcaseRole>("bidder");
   const [bidModalOpen, setBidModalOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState(0);
@@ -351,7 +349,7 @@ export function LiveAuctionRoom({
     if (
       !showcase ||
       !isDemo ||
-      showcaseRole !== "bidder" ||
+      (showcaseRole !== "bidder" && showcaseRole !== "highest") ||
       amount < nextMinimum
     )
       return;
@@ -366,7 +364,7 @@ export function LiveAuctionRoom({
         highest_bidder_label: "مزايدتك",
         reserve_met: true,
       },
-      viewer: { is_seller: false, is_highest_bidder: true },
+      viewer: { is_seller: false, is_highest_bidder: false },
       bids: [
         {
           id: `showcase-bid-${createdAt}`,
@@ -378,8 +376,8 @@ export function LiveAuctionRoom({
         ...current.bids.map((bid) => ({ ...bid, is_mine: false })),
       ],
     }));
-    setShowcaseRole("highest");
-    setMessage("✅ تمت معاينة المزايدة بنجاح.");
+    setShowcaseRole("bidder");
+    setMessage("✅ تم تسجيل مزايدتك وأصبحت صاحب أعلى مزايدة.");
     setSuccessFlash(true);
     setAmount(amount + room.session.min_increment);
   }
@@ -396,7 +394,7 @@ export function LiveAuctionRoom({
   const canBid =
     room.session.status === "live" &&
     remaining > 0 &&
-    Boolean(room.participation) &&
+    (Boolean(room.participation) || (isDemo && showcase)) &&
     !room.viewer.is_seller &&
     (!isDemo || showcase);
   const cover = room.media.find((item) => item.is_cover) ?? room.media[0];
@@ -411,7 +409,7 @@ export function LiveAuctionRoom({
     room.session.status === "live"
       ? "مزاد مباشر"
       : room.session.status === "scheduled"
-        ? "يفتح قريب"
+        ? "مزاد قادم"
         : room.session.status === "paused"
           ? "موقوف مؤقتًا"
           : room.session.status === "waiting_seller_approval"
@@ -548,23 +546,6 @@ export function LiveAuctionRoom({
               </Button>
             </div>
           </div>
-        </div>
-      )}
-      {showcase && isDemo && (
-        <div className="flex justify-start">
-          <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
-            وضع المعاينة
-          </Badge>
-        </div>
-      )}
-      {isDemo && (
-        <div className="brand-glass flex items-start gap-2 rounded-xl border border-primary/15 px-4 py-3 text-xs leading-5 text-muted-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <p>
-            <strong className="text-foreground">جولة تعريفية بالمزاد.</strong>{" "}
-            يمكنك تجربة خطوات المزايدة بأمان؛ لن تُسجل أي مبالغ أو التزامات
-            مالية.
-          </p>
         </div>
       )}
       <section className="overflow-hidden rounded-3xl border border-primary/25 bg-card shadow-xl" aria-labelledby="auction-live-heading">
@@ -1093,16 +1074,13 @@ export function LiveAuctionRoom({
             ))}
           </div>
         </section>
-        {showcase && isDemo && (
-          <section className="rounded-2xl border border-primary/20 bg-card p-4 shadow-sm" aria-labelledby="showcase-title"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-bold text-primary">معاينة الأدوار</p><h2 id="showcase-title" className="mt-1 font-black">شاهد القاعة من كل دور</h2><p className="mt-1 text-xs text-muted-foreground">التبديل محلي ولا يتصل بحسابات أو مدفوعات.</p></div><div className="grid grid-cols-2 gap-2 sm:flex" role="group" aria-label="اختيار دور العرض">{([{ key: "visitor", label: "زائر", icon: Eye },{ key: "bidder", label: "مزايد", icon: UserRound },{ key: "highest", label: "أعلى مزايد", icon: Crown },{ key: "seller", label: "العارض", icon: Gavel }] as const).map(({ key, label, icon: Icon }) => <Button key={key} type="button" size="sm" variant={showcaseRole === key ? "default" : "outline"} onClick={() => selectShowcaseRole(key)} aria-pressed={showcaseRole === key}><Icon className="h-4 w-4" /> {label}</Button>)}</div></div></section>
-        )}
       </div>
       {galleryOpen && room.media.length > 0 && <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-auto bg-black/95 p-4 pb-24 text-white" role="dialog" aria-modal="true" aria-label="معرض صور السيارة"><button type="button" onClick={() => setGalleryOpen(false)} className="absolute end-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-white/15 transition hover:bg-white/25" aria-label="إغلاق المعرض"><X/></button>{room.media.length > 1 && <button type="button" onClick={() => { setGalleryZoom(false); setActiveMedia((current) => (current - 1 + room.media.length) % room.media.length); }} className="fixed start-4 z-10 grid size-11 place-items-center rounded-full bg-white/15 transition hover:bg-white/25" aria-label="الصورة السابقة"><ChevronRight/></button>}<button type="button" onClick={() => setGalleryZoom((current) => !current)} className={`shrink-0 bg-center bg-no-repeat transition-all duration-300 ${galleryZoom ? "h-[120vh] w-[140vw] cursor-zoom-out bg-cover" : "h-[72vh] w-[88vw] cursor-zoom-in bg-contain"}`} style={{backgroundImage:`url(${JSON.stringify(room.media[activeMedia]?.url).slice(1,-1)})`}} aria-label={galleryZoom ? "تصغير الصورة" : "تكبير الصورة"}/>{room.media.length > 1 && <button type="button" onClick={() => { setGalleryZoom(false); setActiveMedia((current) => (current + 1) % room.media.length); }} className="fixed end-4 z-10 grid size-11 place-items-center rounded-full bg-white/15 transition hover:bg-white/25" aria-label="الصورة التالية"><ChevronLeft/></button>}<div className="fixed inset-x-0 bottom-3 mx-auto flex max-w-[min(90vw,42rem)] items-center gap-2 overflow-x-auto rounded-2xl bg-black/70 p-2 backdrop-blur"><span className="shrink-0 px-2 text-xs font-bold">{activeMedia + 1}/{room.media.length}</span>{room.media.map((media,index)=><button key={media.id} type="button" onClick={()=>{setGalleryZoom(false);setActiveMedia(index);}} className={`h-14 w-20 shrink-0 rounded-lg border-2 bg-cover bg-center transition ${activeMedia===index?"border-primary scale-105":"border-white/20 opacity-65 hover:opacity-100"}`} style={{backgroundImage:`url(${JSON.stringify(media.url).slice(1,-1)})`}} aria-label={`عرض الصورة ${index+1}`} aria-current={activeMedia===index?"true":undefined}/>)}</div></div>}
       {message && <div className="fixed inset-x-4 top-24 z-[90] max-w-sm animate-in slide-in-from-top-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 shadow-xl sm:inset-x-auto sm:end-4" role="status">{message}</div>}
       {bidModalOpen && canBid && !room.viewer.is_highest_bidder && (
         <div className="fixed inset-0 z-[70] grid place-items-end bg-slate-950/60 p-0 backdrop-blur-sm sm:place-items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="demo-bid-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setBidModalOpen(false); }}>
           <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6">
-            <div className="mb-5"><p className="text-xs font-bold text-primary">{isDemo ? "معاينة المزايدة" : "مزايدة مباشرة"}</p><h2 id="demo-bid-title" className="mt-1 text-2xl font-black">تأكيد المزايدة</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{isDemo ? "راجع القيمة قبل التأكيد. هذه الخطوة توضح آلية المشاركة قبل الإطلاق." : "راجع قيمة المزايدة الجديدة قبل إرسالها."}</p></div>
+            <div className="mb-5"><p className="text-xs font-bold text-primary">مزايدة مباشرة</p><h2 id="demo-bid-title" className="mt-1 text-2xl font-black">تأكيد المزايدة</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">راجع قيمة المزايدة الجديدة قبل إرسالها.</p></div>
             <div className="mb-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-muted p-3"><span className="text-xs text-muted-foreground">السعر الحالي</span><strong className="mt-1 block text-lg text-primary">{sar(room.session.current_bid)}</strong></div><div className="rounded-xl bg-muted p-3"><span className="text-xs text-muted-foreground">أقل مزايدة مسموحة</span><strong className="mt-1 block text-lg">{sar(nextMinimum)}</strong></div></div>
             <label className="grid gap-2 text-sm font-bold" htmlFor="demo-bid-amount">قيمة المزايدة<Input id="demo-bid-amount" autoFocus inputMode="numeric" type="number" min={nextMinimum} step={room.session.min_increment} value={amount} onChange={(event) => setAmount(Number(event.target.value))} /></label>
             <div className="mt-3 grid grid-cols-3 gap-2" aria-label="زيادات سريعة">{[500,1000,5000].map((increment) => <Button key={increment} type="button" variant="outline" size="sm" onClick={() => setAmount((current) => Math.max(nextMinimum, current) + increment)}>+{numberEn(increment)}</Button>)}</div>
@@ -1131,7 +1109,7 @@ export function LiveAuctionRoom({
             </Button>
           ) : room.session.status === "scheduled" ? (
             <Button size="lg" disabled>
-              يفتح قريب
+              مزاد قادم
             </Button>
           ) : canBid && !room.viewer.is_highest_bidder ? (
             <Button type="button" size="lg" className={`auction-cta ${timerUrgency === "urgent" || timerUrgency === "critical" ? "animate-pulse" : ""}`} onClick={() => { if (showcase && isDemo && showcaseRole === "visitor") selectShowcaseRole("bidder"); setBidModalOpen(true); }}><Gavel /> زايد الآن</Button>

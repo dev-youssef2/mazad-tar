@@ -24,7 +24,5 @@ export default async function AuctionDetailPage({ params }: Props) {
   }
 
   const isDemo = id.startsWith("demo-auction-");
-  const developmentDemoMode = process.env.NODE_ENV === "development" && isDemo;
-
-  return <Container className="pb-28 pt-5 sm:py-8"><nav aria-label="مسار التنقل" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Link href="/" className="hover:text-primary">الرئيسية</Link><span aria-hidden>›</span><Link href="/auctions" className="hover:text-primary">المزادات</Link><span aria-hidden>›</span><span className="line-clamp-1 font-bold text-foreground">{room.vehicle.title}</span></nav><LiveAuctionRoom initialRoom={room} isDemo={isDemo} showcase={developmentDemoMode} /></Container>;
+  return <Container className="pb-28 pt-5 sm:py-8"><nav aria-label="مسار التنقل" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Link href="/" className="hover:text-primary">الرئيسية</Link><span aria-hidden>›</span><Link href="/auctions" className="hover:text-primary">المزادات</Link><span aria-hidden>›</span><span className="line-clamp-1 font-bold text-foreground">{room.vehicle.title}</span></nav><LiveAuctionRoom initialRoom={room} isDemo={isDemo} showcase={isDemo} /></Container>;
 }

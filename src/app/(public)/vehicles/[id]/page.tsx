@@ -45,7 +45,7 @@ function statusMeta(item: MarketplaceItem) {
   if (item.status === "live")
     return { label: "مزاد مباشر", variant: "live" as const };
   if (item.status === "upcoming")
-    return { label: "يفتح قريب", variant: "softUpcoming" as const };
+    return { label: "مزاد قادم", variant: "softUpcoming" as const };
   if (item.status === "ended")
     return { label: "انتهى المزاد", variant: "softEnded" as const };
   return { label: "المزاد متوقف", variant: "warning" as const };

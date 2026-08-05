@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "@/i18n/context";
 import { createClientOptional } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authService } from "@/services/auth-service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthMessage } from "@/components/auth/auth-message";
+import { useAuth } from "@/components/providers/auth-provider";
+import { PRESENTATION_ACCOUNT } from "@/lib/presentation-account";
 
 function safeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
@@ -29,24 +30,31 @@ export function LoginForm() {
   const { dict, locale } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { signInPresentation } = useAuth();
   const nextPath = safeNextPath(searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  if (!isSupabaseConfigured()) {
-    return <AuthMessage type="info">{dict.auth.notConfigured}</AuthMessage>;
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
+      if (email.trim().toLowerCase() === PRESENTATION_ACCOUNT.email) {
+        const presentationResult = await signInPresentation(email, password);
+        if (!presentationResult.ok) {
+          setError(presentationResult.message ?? dict.auth.genericError);
+          return;
+        }
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
       const client = createClientOptional();
       if (!client) {
-        setError(dict.auth.notConfigured);
+        setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
         return;
       }
       const result = await authService.signIn(client, email, password, locale);

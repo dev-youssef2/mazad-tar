@@ -1,14 +1,5 @@
-import { getServerI18n } from "@/i18n/server";
-import { PlaceholderPage } from "@/components/ui/placeholder-page";
+import { redirect } from "next/navigation";
 
-export default async function Page() {
-  const { dict } = await getServerI18n();
-  return (
-    <PlaceholderPage
-      title={dict.pages.myVehiclesTitle}
-      description={dict.common.comingSoon}
-      mockLabel={dict.common.mockOnly}
-      comingSoonLabel={dict.common.comingSoon}
-    />
-  );
+export default function MyVehiclesPage() {
+  redirect("/dashboard/vehicles");
 }

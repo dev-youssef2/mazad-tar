@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import {
   Bell,
   Car,
@@ -23,26 +26,16 @@ import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatSar } from "@/lib/format";
 import { NotificationCenter } from "@/components/account/notification-center";
+import { AuthMessage } from "@/components/auth/auth-message";
 
 const demoUser = {
-  name: "عبدالله العتيبي",
+  name: "أبو سلطان",
   role: "حساب فردي",
   phone: "05•• ••• 4821",
-  email: "abdullah@example.com",
+  email: "demo@mazadtar.sa",
   city: "الرياض",
   rating: "4.8",
 };
-
-function PreviewNotice({ text = "هذه معاينة لواجهة الحساب قبل ربط البيانات الفعلية." }: { text?: string }) {
-  return (
-    <div className="mb-6 flex items-start gap-3 rounded-xl border border-primary/15 bg-primary/[.04] px-4 py-3 text-sm text-muted-foreground">
-      <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-      <p>
-        <strong className="text-foreground">معاينة الواجهة.</strong> {text}
-      </p>
-    </div>
-  );
-}
 
 function Stat({
   icon: Icon,
@@ -83,13 +76,12 @@ export function ProfileDemo() {
         title="حسابي"
         description="بيانات حسابك ونشاطك وإعدادات الأمان في مكان واحد"
       />
-      <PreviewNotice />
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <Card className="overflow-hidden shadow-card">
           <div className="h-24 surface-brand" />
           <CardContent className="-mt-11 p-6">
             <div className="grid h-20 w-20 place-items-center rounded-2xl border-4 border-card bg-primary text-2xl font-black text-primary-foreground shadow-lg">
-              ع ع
+              أ س
             </div>
             <h2 className="mt-4 text-xl font-black">{demoUser.name}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -174,33 +166,34 @@ export function ProfileDemo() {
 }
 
 export function WalletDemo() {
+  const [financialNotice, setFinancialNotice] = useState("");
+  const showFinancialNotice = () =>
+    setFinancialNotice(
+      "سيتم تفعيل العمليات المالية عند الإطلاق الرسمي للمنصة.",
+    );
   const operations = [
     [
       "استرداد عربون",
       "مزاد تويوتا لاندكروزر 2022",
-      "+ 2,500 ر.س.",
+      "+ 500 ر.س.",
       "تم الاسترداد",
     ],
-    ["حجز عربون", "مزاد تويوتا كامري 2025", "- 2,500 ر.س.", "محجوز"],
-    ["إضافة رصيد", "تحويل بنكي", "+ 10,000 ر.س.", "مكتمل"],
+    ["حجز عربون", "مزاد تويوتا كامري 2025", "- 500 ر.س.", "محجوز"],
+    ["إضافة رصيد", "تحويل بنكي", "+ 2,500 ر.س.", "مكتمل"],
   ];
   return (
     <Container className="py-8 sm:py-10">
       <PageHeader
         title="المحفظة"
         description="تابع رصيدك والعربون المحجوز وحركة المحفظة"
-        actions={
-          <Button disabled>
-            <CreditCard /> إضافة رصيد <Badge variant="accent" className="ms-1">قريبًا</Badge>
-          </Button>
-        }
+        actions={<div className="flex flex-wrap gap-2"><Button type="button" onClick={showFinancialNotice}><CreditCard /> إيداع</Button><Button type="button" variant="outline" onClick={showFinancialNotice}><WalletCards /> سحب</Button></div>}
       />
-      <PreviewNotice text="نظرة أولية على المحفظة القادمة؛ تتفعّل الأرصدة والعمليات بعد إطلاق خدمات الدفع." />
+      {financialNotice ? <AuthMessage type="info">{financialNotice}</AuthMessage> : null}
       <Card className="surface-brand overflow-hidden border-0 text-white shadow-xl">
         <CardContent className="grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:p-8">
           <div>
             <p className="text-sm text-white/70">الرصيد المتاح للمزايدة</p>
-            <p className="mt-2 text-4xl font-black">{formatSar(10000, "ar")}</p>
+            <p className="mt-2 text-4xl font-black">{formatSar(2500, "ar")}</p>
             <p className="mt-3 text-sm text-white/70">
               حالة الرصيد: <strong className="text-white">جاهز للمزايدة</strong>
             </p>
@@ -211,29 +204,29 @@ export function WalletDemo() {
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <Stat
           icon={CircleDollarSign}
-          label="إجمالي الرصيد"
-          value={formatSar(12500, "ar")}
+          label="الرصيد المتاح"
+          value={formatSar(2500, "ar")}
         />
         <Stat
           icon={LockKeyhole}
-          label="عربون محجوز"
-          value={formatSar(2500, "ar")}
+          label="مبالغ معلّقة"
+          value={formatSar(500, "ar")}
         />
         <Stat
           icon={RefreshCcw}
           label="آخر استرداد"
-          value={formatSar(2500, "ar")}
+          value={formatSar(500, "ar")}
           note="قبل يومين"
         />
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Card className="border-dashed shadow-card"><CardContent className="flex items-center gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><CreditCard className="size-5" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong>إيداع رصيد</strong><Badge variant="softUpcoming">قريبًا</Badge></div><p className="mt-1 text-xs text-muted-foreground">إضافة الرصيد عبر وسائل الدفع المعتمدة.</p></div></CardContent></Card>
-        <Card className="border-dashed shadow-card"><CardContent className="flex items-center gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700"><WalletCards className="size-5" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong>سحب الرصيد</strong><Badge variant="softUpcoming">قريبًا</Badge></div><p className="mt-1 text-xs text-muted-foreground">تحويل الرصيد المتاح إلى الحساب البنكي.</p></div></CardContent></Card>
+        <button type="button" onClick={showFinancialNotice} className="rounded-2xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Card className="h-full shadow-card transition hover:-translate-y-0.5 hover:border-primary/30"><CardContent className="flex items-center gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><CreditCard className="size-5" /></span><div className="min-w-0 flex-1"><strong>إيداع رصيد</strong><p className="mt-1 text-xs text-muted-foreground">إضافة الرصيد عبر وسائل الدفع المعتمدة.</p></div></CardContent></Card></button>
+        <button type="button" onClick={showFinancialNotice} className="rounded-2xl text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Card className="h-full shadow-card transition hover:-translate-y-0.5 hover:border-primary/30"><CardContent className="flex items-center gap-4 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700"><WalletCards className="size-5" /></span><div className="min-w-0 flex-1"><strong>سحب الرصيد</strong><p className="mt-1 text-xs text-muted-foreground">تحويل الرصيد المتاح إلى الحساب البنكي.</p></div></CardContent></Card></button>
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="shadow-card">
           <CardHeader>
-            <CardTitle>آخر العمليات</CardTitle>
+            <CardTitle>سجل العمليات</CardTitle>
           </CardHeader>
           <CardContent className="divide-y p-0">
             {operations.map(([title, sub, amount, status]) => (
@@ -315,7 +308,6 @@ export function MyBidsDemo() {
         title="مزايداتي"
         description="تابع مزاداتك الحالية والنتائج والخطوات المطلوبة"
       />
-      <PreviewNotice />
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
         {[
           "الكل",
@@ -383,7 +375,6 @@ export function MyBidsDemo() {
 export function NotificationsDemo() {
   return (
     <Container className="py-8 sm:py-10">
-      <PreviewNotice />
       <NotificationCenter />
     </Container>
   );
