@@ -1,0 +1,28 @@
+{
+  "files.exclude": {
+    "**/.next": true,
+    "**/.next-stale-*": true,
+    "**/node_modules": true,
+    "**/out": true,
+    "**/build": true,
+    "**/.git": true
+  },
+  "search.exclude": {
+    "**/.next": true,
+    "**/.next-stale-*": true,
+    "**/node_modules": true,
+    "**/out": true,
+    "**/build": true,
+    "**/.git": true
+  },
+  "files.watcherExclude": {
+    "**/.next/**": true,
+    "**/.next-stale-*": true,
+    "**/node_modules/**": true,
+    "**/out/**": true,
+    "**/build/**": true
+  },
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "eslint.packageManager": "npm"
+}
