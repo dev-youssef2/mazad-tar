@@ -11,10 +11,10 @@ export function AuthMessage({
     <div
       role="alert"
       className={cn(
-        "rounded-lg border px-3 py-2 text-sm font-medium",
+        "rounded-[1rem] border px-4 py-3 text-sm font-medium shadow-sm",
         type === "error" && "border-destructive/30 bg-destructive/10 text-destructive",
         type === "success" && "border-success/30 bg-success/10 text-success",
-        type === "info" && "border-border bg-muted text-muted-foreground",
+        type === "info" && "border-border/70 bg-card/80 text-muted-foreground",
       )}
     >
       {children}
