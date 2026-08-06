@@ -43,7 +43,14 @@ export type MarketplaceItem = {
   bodyType: string;
   exteriorColor: string;
   imageUrl: string | null;
-  images: Array<{ id: string; url: string; isCover: boolean; sortOrder: number }>;
+  images: Array<{
+    id: string;
+    url: string;
+    isCover: boolean;
+    sortOrder: number;
+    category?: "exterior" | "interior" | "engine";
+  }>;
+  videoUrl?: string;
   status: MarketplaceStatus;
   startsAt: string;
   endsAt: string;
@@ -155,7 +162,8 @@ export function roomToMarketplaceItem(room: AuctionRoom): MarketplaceItem {
     bodyType: room.vehicle.body_type,
     exteriorColor: room.vehicle.exterior_color,
     imageUrl: cover?.url ?? null,
-    images: room.media.map((media) => ({ id: media.id, url: media.url, isCover: media.is_cover, sortOrder: media.sort_order })),
+    images: room.media.map((media) => ({ id: media.id, url: media.url, isCover: media.is_cover, sortOrder: media.sort_order, category: media.category })),
+    videoUrl: room.video_url,
     status: marketplaceStatus(room.session.status),
     startsAt: room.session.starts_at,
     endsAt: room.session.ends_at,

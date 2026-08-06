@@ -82,15 +82,16 @@ function makeDemoItem(
   base: CatalogueVehicle,
   now = Date.now(),
 ): MarketplaceItem {
+  const isCamryShowcase = index === 0;
   const variant = Math.floor(index / CATALOGUE.length);
   const status = statusFor(index);
   const year = 2025 - ((index + variant) % 7);
-  const mileageKm = 12000 + ((index * 9137 + variant * 4700) % 168000);
+  const mileageKm = isCamryShowcase ? 8672 : 12000 + ((index * 9137 + variant * 4700) % 168000);
   const ageFactor = Math.max(0.43, 1 - (2026 - year) * 0.085 - mileageKm / 900000);
   const marketPrice = roundPrice(base.basePrice * ageFactor);
-  const startingBid = roundPrice(marketPrice * (0.66 + (index % 5) * 0.025));
-  const bidCount = status === "upcoming" ? 0 : 5 + ((index * 7) % 46);
-  const currentBid = status === "upcoming" ? startingBid : roundPrice(Math.min(marketPrice * 1.04, startingBid + bidCount * (750 + (index % 4) * 250)));
+  const startingBid = isCamryShowcase ? 72000 : roundPrice(marketPrice * (0.66 + (index % 5) * 0.025));
+  const bidCount = isCamryShowcase ? 42 : status === "upcoming" ? 0 : 5 + ((index * 7) % 46);
+  const currentBid = isCamryShowcase ? 87500 : status === "upcoming" ? startingBid : roundPrice(Math.min(marketPrice * 1.04, startingBid + bidCount * (750 + (index % 4) * 250)));
   // Keep every active showcase auction comfortably beyond the next 24 hours.
   // The catalogue is regenerated per request, so countdowns never go stale.
   const liveOffsetMinutes = 26 * 60 + (index * 37) % (12 * 60);
@@ -106,27 +107,42 @@ function makeDemoItem(
       : new Date(now - endedOffsetHours * 3600000).toISOString();
   const id = `demo-auction-${String(index + 1).padStart(3, "0")}`;
   const vehicleId = `demo-vehicle-${String(index + 1).padStart(3, "0")}`;
-  const cover = imageUrl(base.image);
-  const images = [1400, 1000, 800].map((width, imageIndex) => ({ id: `${vehicleId}-image-${imageIndex + 1}`, url: `${imageUrl(base.image, width)}&crop=entropy&sat=${imageIndex === 1 ? -8 : 0}`, isCover: imageIndex === 0, sortOrder: imageIndex }));
-  const condition = index % 7 === 0 ? "good" : "excellent";
+  const camryMedia = [
+    { file: "exterior-cover.webp", category: "exterior" as const },
+    { file: "interior-front.webp", category: "interior" as const },
+    { file: "interior-rear.webp", category: "interior" as const },
+    { file: "engine.webp", category: "engine" as const },
+  ];
+  const cover = isCamryShowcase ? "/media/vehicles/camry-2025/exterior-cover.webp" : imageUrl(base.image);
+  const images = isCamryShowcase
+    ? camryMedia.map((media, imageIndex) => ({
+        id: `${vehicleId}-image-${imageIndex + 1}`,
+        url: `/media/vehicles/camry-2025/${media.file}`,
+        isCover: imageIndex === 0,
+        sortOrder: imageIndex,
+        category: media.category,
+      }))
+    : [1400, 1000, 800].map((width, imageIndex) => ({ id: `${vehicleId}-image-${imageIndex + 1}`, url: `${imageUrl(base.image, width)}&crop=entropy&sat=${imageIndex === 1 ? -8 : 0}`, isCover: imageIndex === 0, sortOrder: imageIndex }));
+  const condition = isCamryShowcase ? "excellent" : index % 7 === 0 ? "good" : "excellent";
   const hasFullHistory = index % 4 !== 0;
   const hasMinorAccident = index % 11 === 0;
   return {
     id,
     vehicleId,
-    title: `${base.name} ${year}`,
+    title: isCamryShowcase ? "تويوتا كامري Grande 2025" : `${base.name} ${year}`,
     make: base.make,
     model: base.model,
     year,
     mileageKm,
-    city: CITIES[index % CITIES.length],
+    city: isCamryShowcase ? "الرياض" : CITIES[index % CITIES.length],
     condition,
     fuel: base.fuel,
     transmission: base.transmission,
     bodyType: base.bodyType,
-    exteriorColor: COLORS[index % COLORS.length],
+    exteriorColor: isCamryShowcase ? "black" : COLORS[index % COLORS.length],
     imageUrl: cover,
     images,
+    videoUrl: isCamryShowcase ? "/media/vehicles/camry-2025/walkaround.mp4" : undefined,
     status,
     startsAt,
     endsAt,
@@ -134,26 +150,30 @@ function makeDemoItem(
     startingBid,
     nextMinimumBid: currentBid + (currentBid > 250000 ? 2500 : currentBid > 100000 ? 1000 : 500),
     bidCount,
-    participantCount: status === "upcoming" ? 3 + (index % 17) : 4 + ((index * 3) % 31),
-    reservationAmount: currentBid > 250000 ? 10000 : currentBid > 100000 ? 5000 : 2500,
+    participantCount: isCamryShowcase ? 18 : status === "upcoming" ? 3 + (index % 17) : 4 + ((index * 3) % 31),
+    reservationAmount: isCamryShowcase ? 2500 : currentBid > 250000 ? 10000 : currentBid > 100000 ? 5000 : 2500,
     reserveMet: status === "ended" || bidCount > 18,
-    descriptionAr: `سيارة ${year} معروضة في ${CITIES[index % CITIES.length]}. بيانات العرض تشمل الممشى والمواصفات الأساسية ومعلومات الحالة المتاحة قبل دخول المزاد.`,
+    descriptionAr: isCamryShowcase
+      ? "تويوتا كامري Grande موديل 2025 باللون الأسود، ممشى 8,672 كم. مواصفات سعودية، داخلية جلد سوداء، وسجل صيانة منتظم. السيارة مرفق لها صور خارجية وداخلية وصورة للمحرك وفيديو كامل قبل دخول المزاد."
+      : `سيارة ${year} معروضة في ${CITIES[index % CITIES.length]}. بيانات العرض تشمل الممشى والمواصفات الأساسية ومعلومات الحالة المتاحة قبل دخول المزاد.`,
     descriptionEn: "",
-    features: FEATURES[index % FEATURES.length],
+    features: isCamryShowcase
+      ? ["leather_seats", "camera_rear", "parking_sensors", "blind_spot", "cruise_control", "apple_carplay", "keyless"]
+      : FEATURES[index % FEATURES.length],
     engineSize: base.engineSize || null,
     engineSizeUnit: "L",
     enginePowerHp: base.power,
-    regionalSpecs: index % 8 === 0 ? "gcc" : "saudi",
-    serviceHistory: index === 0 ? "partial" : hasFullHistory ? (index % 3 === 0 ? "full_agency" : "full_private") : "unknown",
-    accidentHistory: index === 0 ? "minor" : hasMinorAccident ? "minor" : index % 9 === 0 ? "unknown" : "none",
-    paintStatus: index === 0 ? "partial" : hasMinorAccident ? "good" : "original",
-    chassisStatus: index === 0 ? "good" : "original",
-    engineStatus: index === 0 ? "fair" : condition,
+    regionalSpecs: isCamryShowcase ? "saudi" : index % 8 === 0 ? "gcc" : "saudi",
+    serviceHistory: isCamryShowcase ? "full_agency" : hasFullHistory ? (index % 3 === 0 ? "full_agency" : "full_private") : "unknown",
+    accidentHistory: isCamryShowcase ? "none" : hasMinorAccident ? "minor" : index % 9 === 0 ? "unknown" : "none",
+    paintStatus: isCamryShowcase ? "original" : hasMinorAccident ? "good" : "original",
+    chassisStatus: "original",
+    engineStatus: isCamryShowcase ? "excellent" : condition,
     gearboxStatus: condition,
     seller: {
-      display_name: index % 5 === 0 ? "معرض سيارات" : index % 7 === 0 ? "شركة سيارات" : "بائع خاص",
+      display_name: isCamryShowcase ? "معرض النخبة للسيارات" : index % 5 === 0 ? "معرض سيارات" : index % 7 === 0 ? "شركة سيارات" : "بائع خاص",
       seller_type: index % 5 === 0 ? "dealer" : index % 7 === 0 ? "company" : "individual",
-      city: CITIES[index % CITIES.length],
+      city: isCamryShowcase ? "الرياض" : CITIES[index % CITIES.length],
     },
     createdAt: new Date(now - ((index * 5) % 30) * 3600000).toISOString(),
     isDemo: true,
@@ -279,7 +299,8 @@ function toDemoAuctionRoom(item: MarketplaceItem): AuctionRoom {
     },
     seller: item.seller,
     viewer: { is_seller: false, is_highest_bidder: false },
-    media: item.images.map((image) => ({ id: image.id, url: image.url, is_cover: image.isCover, sort_order: image.sortOrder })),
+    media: item.images.map((image) => ({ id: image.id, url: image.url, is_cover: image.isCover, sort_order: image.sortOrder, category: image.category })),
+    video_url: item.videoUrl,
     bids: Array.from({ length: shownBids }, (_, index) => ({
       id: `${item.id}-demo-bid-${index + 1}`,
       amount: Math.max(item.startingBid, item.currentBid - index * minIncrement),

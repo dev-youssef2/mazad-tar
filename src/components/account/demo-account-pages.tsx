@@ -271,7 +271,7 @@ const bids = [
     title: "تويوتا كامري 2025",
     city: "الرياض",
     status: "أنت الأعلى",
-    amount: "70,500 ر.س.",
+    amount: "87,500 ر.س.",
     tone: "success",
     tab: "current",
   },

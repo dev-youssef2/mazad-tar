@@ -400,6 +400,8 @@ export function LiveAuctionRoom({
   const cover = room.media.find((item) => item.is_cover) ?? room.media[0];
   const categoryMedia = useMemo(() => {
     if (mediaCategory === "report" || mediaCategory === "video") return [];
+    const categorizedMedia = room.media.filter((item) => item.category === mediaCategory);
+    if (categorizedMedia.length) return categorizedMedia;
     if (mediaCategory === "exterior") return room.media.filter((_, index) => index % 3 !== 2);
     if (mediaCategory === "interior") return room.media.filter((_, index) => index % 3 === 2);
     return room.media.slice(-1);
@@ -602,10 +604,17 @@ export function LiveAuctionRoom({
               ["engine", "المحرك", Activity],
               ["report", "التقرير", FileText],
               ["video", "فيديو", Play],
-            ] as const).map(([key,label,Icon])=><Button key={key} type="button" size="sm" variant={mediaCategory===key?"default":"outline"} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] ${mediaCategory===key ? "shadow-sm" : ""}`} role="tab" aria-selected={mediaCategory===key} onClick={()=>{setMediaCategory(key);setGalleryZoom(false);const first=key==="exterior"?0:key==="interior"?2:Math.max(0,room.media.length-1);setActiveMedia(first);}}><Icon className="size-3.5"/>{label}</Button>)}
+            ] as const).map(([key,label,Icon])=><Button key={key} type="button" size="sm" variant={mediaCategory===key?"default":"outline"} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] ${mediaCategory===key ? "shadow-sm" : ""}`} role="tab" aria-selected={mediaCategory===key} onClick={()=>{setMediaCategory(key);setGalleryZoom(false);const categorizedIndex=room.media.findIndex((item)=>item.category===key);const fallbackIndex=key==="exterior"?0:key==="interior"?2:Math.max(0,room.media.length-1);setActiveMedia(categorizedIndex>=0?categorizedIndex:fallbackIndex);}}><Icon className="size-3.5"/>{label}</Button>)}
           </div>
-          {mediaCategory === "report" || mediaCategory === "video" ? (
-            <div className="grid aspect-[16/8] place-items-center rounded-[1.5rem] border border-dashed bg-muted/40 p-8 text-center shadow-sm"><div>{mediaCategory === "report" ? <FileText className="mx-auto size-10 text-primary"/> : <Play className="mx-auto size-10 text-primary"/>}<h2 className="mt-3 font-black">{mediaCategory === "report" ? "صور التقرير متاحة ضمن التقرير الكامل" : "لا يوجد فيديو منشور لهذه السيارة"}</h2><p className="mt-1 text-sm text-muted-foreground">{mediaCategory === "report" ? "يمكنك عرض تقرير السيارة أو طباعته بصيغة PDF أدناه." : "أكمل تصفح الصور الخارجية والداخلية عالية الجودة."}</p></div></div>
+          {mediaCategory === "video" && room.video_url ? (
+            <div className="overflow-hidden rounded-[1.5rem] border bg-black shadow-xl">
+              <video className="aspect-video w-full object-contain" controls playsInline preload="metadata" poster={cover?.url}>
+                <source src={room.video_url} type="video/mp4" />
+                متصفحك لا يدعم تشغيل الفيديو.
+              </video>
+            </div>
+          ) : mediaCategory === "report" || mediaCategory === "video" ? (
+            <div className="grid aspect-[16/8] place-items-center rounded-[1.5rem] border border-dashed bg-muted/40 p-8 text-center shadow-sm"><div>{mediaCategory === "report" ? <FileText className="mx-auto size-10 text-primary"/> : <Play className="mx-auto size-10 text-primary"/>}<h2 className="mt-3 font-black">{mediaCategory === "report" ? "صور التقرير متاحة ضمن التقرير الكامل" : "جولة مصورة للسيارة"}</h2><p className="mt-1 text-sm text-muted-foreground">{mediaCategory === "report" ? "يمكنك عرض تقرير السيارة أو طباعته بصيغة PDF أدناه." : "يمكنك الاطلاع على تفاصيل السيارة كاملة من الصور الخارجية والداخلية."}</p></div></div>
           ) : <button type="button" onClick={() => setGalleryOpen(true)} className="group relative block aspect-[16/9] w-full overflow-hidden rounded-[1.5rem] border bg-muted text-start shadow-xl focus-visible:outline-none focus-visible:ring-2" aria-label="فتح معرض صور السيارة">
             {activeMediaItem ? (
               <div

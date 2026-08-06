@@ -59,7 +59,14 @@ export type AuctionRoom = {
   };
   seller: { display_name: string; seller_type: SellerType | null; city: string | null };
   viewer: { is_seller: boolean; is_highest_bidder: boolean };
-  media: Array<{ id: string; url: string; is_cover: boolean; sort_order: number }>;
+  media: Array<{
+    id: string;
+    url: string;
+    is_cover: boolean;
+    sort_order: number;
+    category?: "exterior" | "interior" | "engine";
+  }>;
+  video_url?: string;
   bids: AuctionRoomBid[];
   participation: { id: string; status: ParticipationStatus; reserved_amount: number } | null;
 };
