@@ -49,8 +49,7 @@ export default async function HomePage() {
       />
       <MarketplaceSection
         id="ending-soon"
-        title="الأقرب انتهاءً"
-        eyebrow="الوقت المتبقي واضح على كل مزاد"
+        title="مزادات تنتهي قريبًا"
         items={data.endingSoon}
         muted
       />
