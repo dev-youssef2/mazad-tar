@@ -36,7 +36,7 @@ export async function updateSession(request: NextRequest) {
     request.cookies.get(PRESENTATION_COOKIE)?.value,
   );
 
-  if (isDashboardRoute && hasPresentationSession) {
+  if ((isDashboardRoute || isAdminRoute) && hasPresentationSession) {
     return supabaseResponse;
   }
 

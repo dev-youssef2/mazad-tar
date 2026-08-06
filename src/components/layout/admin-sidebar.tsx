@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Car, LayoutDashboard } from "lucide-react";
+import { Car, Gavel, LayoutDashboard, Settings, Users, WalletCards } from "lucide-react";
 import { useLocale } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/brand/brand-logo";
@@ -22,6 +22,10 @@ export function AdminSidebar() {
       icon: Car,
       label: locale === "ar" ? "مراجعة السيارات" : "Vehicle review",
     },
+    { href: "/admin/auctions", icon: Gavel, label: locale === "ar" ? "المزادات" : "Auctions" },
+    { href: "/admin/users", icon: Users, label: locale === "ar" ? "المستخدمون" : "Users" },
+    { href: "/admin/wallet", icon: WalletCards, label: locale === "ar" ? "المحافظ" : "Wallets" },
+    { href: "/admin/settings", icon: Settings, label: locale === "ar" ? "الإعدادات" : "Settings" },
   ];
 
   return (

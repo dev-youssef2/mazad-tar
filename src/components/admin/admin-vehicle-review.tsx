@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthMessage } from "@/components/auth/auth-message";
 import { VehicleStatusBadge } from "@/components/seller/vehicle-status-badge";
 import { VehicleDetailsPanel } from "@/components/seller/vehicle-details-panel";
+import { getAdminPresentationVehicle } from "@/mock/admin-presentation";
 
 const DOC_LABELS: Record<string, string> = {
   registration: "الاستمارة",
@@ -29,7 +30,7 @@ const DOC_LABELS: Record<string, string> = {
 
 export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
   const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, isPresentationAccount } = useAuth();
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
   const [media, setMedia] = useState<VehicleMedia[]>([]);
   const [documents, setDocuments] = useState<VehicleDocument[]>([]);
@@ -43,6 +44,46 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
 
   useEffect(() => {
     if (authLoading) return;
+    if (isPresentationAccount) {
+      const presentationVehicle = getAdminPresentationVehicle(vehicleId);
+      if (!presentationVehicle) {
+        setError("السيارة غير موجودة");
+        setLoading(false);
+        return;
+      }
+      const imageIds = [
+        "photo-1533473359331-0135ef1b58bf",
+        "photo-1503376780353-7e6692767b70",
+        "photo-1551830820-330a71b99659",
+      ];
+      setVehicle(presentationVehicle);
+      setMedia(imageIds.map((image, index) => ({
+        id: `admin-media-${index}`,
+        vehicle_id: presentationVehicle.id,
+        url: `https://images.unsplash.com/${image}?auto=format&fit=crop&w=1000&q=82`,
+        sort_order: index,
+        is_cover: index === 0,
+        media_type: "image",
+        created_at: "2026-08-05T08:30:00.000Z",
+      })));
+      const presentationDocuments: VehicleDocument[] = [
+        ["registration", "استمارة-السيارة.pdf"],
+        ["inspection", "تقرير-الفحص.pdf"],
+        ["ownership", "إثبات-الملكية.pdf"],
+      ].map(([docType, fileName], index) => ({
+        id: `admin-document-${index}`,
+        vehicle_id: presentationVehicle.id,
+        uploaded_by: presentationVehicle.seller_id,
+        doc_type: docType as VehicleDocument["doc_type"],
+        url: "#documents",
+        file_name: fileName,
+        created_at: "2026-08-05T08:35:00.000Z",
+      }));
+      setDocuments(presentationDocuments);
+      setDocUrls(Object.fromEntries(presentationDocuments.map((document) => [document.id, "#documents"])));
+      setLoading(false);
+      return;
+    }
     if (!isSupabaseConfigured() || !user) {
       setLoading(false);
       return;
@@ -92,17 +133,38 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [vehicleId, user, authLoading]);
+  }, [vehicleId, user, authLoading, isPresentationAccount]);
 
   async function review(action: "approve" | "reject") {
     const client = createClientOptional();
-    if (!client || !vehicle) return;
+    if (!vehicle || (!client && !isPresentationAccount)) return;
+    if (action === "reject" && !reason.trim()) {
+      setError("اكتب سبب الرفض قبل تسجيل القرار.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setSuccess(null);
     try {
+      if (isPresentationAccount) {
+        setVehicle({
+          ...vehicle,
+          status: action === "approve" ? "approved" : "rejected",
+          rejection_reason: action === "reject" ? reason.trim() : null,
+        });
+        setLogs((current) => [{
+          id: `admin-log-${Date.now()}`,
+          vehicle_id: vehicle.id,
+          admin_id: user?.id ?? "admin",
+          action,
+          note: action === "reject" ? reason.trim() : "تم التحقق من البيانات والمستندات",
+          created_at: new Date().toISOString(),
+        }, ...current]);
+        setSuccess(action === "approve" ? "تم قبول السيارة وتجهيزها للمرحلة التالية." : "تم رفض الطلب وإرسال الملاحظة للعارض.");
+        return;
+      }
       const updated = await vehicleService.adminReview(
-        client,
+        client!,
         vehicle.id,
         action,
         reason,
@@ -110,7 +172,7 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
       setVehicle(updated);
       setSuccess(action === "approve" ? "تم القبول" : "تم الرفض");
       const reviewLogs = await adminReviewRepository.listByVehicle(
-        client,
+        client!,
         vehicle.id,
       );
       setLogs(reviewLogs);
@@ -122,8 +184,8 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
     }
   }
 
-  if (!isSupabaseConfigured()) {
-    return <AuthMessage type="info">Supabase غير مُعدّ.</AuthMessage>;
+  if (!isSupabaseConfigured() && !isPresentationAccount) {
+    return <AuthMessage type="info">تعذر تحميل بيانات المراجعة الآن.</AuthMessage>;
   }
   if (authLoading || loading) {
     return <p className="text-sm text-muted-foreground">جاري التحميل…</p>;
@@ -138,7 +200,7 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
       </AuthMessage>
     );
   }
-  if (!profile?.is_admin) {
+  if (!profile?.is_admin && !isPresentationAccount) {
     return <AuthMessage type="error">هذه الصفحة للمشرفين فقط.</AuthMessage>;
   }
   if (error && !vehicle) return <AuthMessage type="error">{error}</AuthMessage>;
@@ -282,4 +344,3 @@ export function AdminVehicleReview({ vehicleId }: { vehicleId: string }) {
     </div>
   );
 }
-

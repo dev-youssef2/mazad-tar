@@ -11,15 +11,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AuthMessage } from "@/components/auth/auth-message";
 import { VehicleStatusBadge } from "@/components/seller/vehicle-status-badge";
+import { ADMIN_PRESENTATION_VEHICLES } from "@/mock/admin-presentation";
 
 export function AdminPendingList() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, isPresentationAccount } = useAuth();
   const [items, setItems] = useState<VehicleRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (authLoading) return;
+    if (isPresentationAccount) {
+      setItems(ADMIN_PRESENTATION_VEHICLES);
+      setLoading(false);
+      return;
+    }
     if (!isSupabaseConfigured() || !user || !profile?.is_admin) {
       setLoading(false);
       return;
@@ -45,10 +51,10 @@ export function AdminPendingList() {
     return () => {
       cancelled = true;
     };
-  }, [user, profile, authLoading]);
+  }, [user, profile, authLoading, isPresentationAccount]);
 
-  if (!isSupabaseConfigured()) {
-    return <AuthMessage type="info">Supabase غير مُعدّ.</AuthMessage>;
+  if (!isSupabaseConfigured() && !isPresentationAccount) {
+    return <AuthMessage type="info">تعذر تحميل طلبات المراجعة الآن.</AuthMessage>;
   }
   if (authLoading || loading) {
     return <p className="text-sm text-muted-foreground">جاري التحميل…</p>;
@@ -62,7 +68,7 @@ export function AdminPendingList() {
       </AuthMessage>
     );
   }
-  if (!profile?.is_admin) {
+  if (!profile?.is_admin && !isPresentationAccount) {
     return <AuthMessage type="error">للمشرفين فقط.</AuthMessage>;
   }
   if (error) return <AuthMessage type="error">{error}</AuthMessage>;
