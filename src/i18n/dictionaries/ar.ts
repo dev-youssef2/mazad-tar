@@ -62,7 +62,7 @@ export const ar = {
   },
   home: {
     heroTitle: "مزادات السيارات تبدأ هنا",
-    heroSub: "شفافية في العرض.. وثقة في المزايدة.",
+    heroSub: "شفافية في العرض، وثقة في المزايدة.",
     heroLiveCount: "المزاد مباشر",
     ctaBrowse: "شوف المزادات",
     ctaSubmit: "اعرض سيارتك",

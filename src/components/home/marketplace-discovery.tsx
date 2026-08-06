@@ -69,5 +69,5 @@ export function HomeFaq() {
 
 export function SmartSearchExtras() {
   const popular = [["تويوتا كامري", "تويوتا كامري"], ["سيارات الرياض", "سيارات الرياض"], ["SUV", "دفع رباعي"], ["أقل من 100 ألف", "أقل من ١٠٠ ألف"]] as const;
-  return <div className="mt-3 space-y-2 text-xs text-white/65"><div className="flex flex-wrap items-center gap-2"><Search className="size-3.5"/><span>بحث شائع:</span>{popular.map(([query, label]) => <Link key={query} href={`/auctions?q=${encodeURIComponent(query)}`} className="rounded-full border border-white/15 px-2.5 py-1.5 text-white/80 transition hover:bg-white/10">{label}</Link>)}</div><div className="flex flex-wrap items-center gap-2"><span>عمليات بحث حديثة:</span>{["لكزس", "جدة · أوتوماتيك"].map((term) => <Link key={term} href={`/auctions?q=${encodeURIComponent(term)}`} className="text-white/80 underline-offset-4 hover:underline">{term}</Link>)}</div></div>;
+  return <div className="mt-3 text-xs text-white/65"><div className="flex flex-wrap items-center gap-2"><Search className="size-3.5"/><span>بحث شائع:</span>{popular.map(([query, label], index) => <Link key={query} href={`/auctions?q=${encodeURIComponent(query)}`} className={`${index > 1 ? "hidden sm:inline-flex" : "inline-flex"} rounded-full border border-white/15 px-2.5 py-1.5 text-white/80 transition hover:bg-white/10`}>{label}</Link>)}</div></div>;
 }
