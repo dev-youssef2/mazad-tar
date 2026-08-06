@@ -77,10 +77,13 @@ function roundPrice(value: number) {
   return Math.round(value / 500) * 500;
 }
 
-function makeDemoItem(index: number, base: CatalogueVehicle): MarketplaceItem {
+function makeDemoItem(
+  index: number,
+  base: CatalogueVehicle,
+  now = Date.now(),
+): MarketplaceItem {
   const variant = Math.floor(index / CATALOGUE.length);
   const status = statusFor(index);
-  const now = Date.now();
   const year = 2025 - ((index + variant) % 7);
   const mileageKm = 12000 + ((index * 9137 + variant * 4700) % 168000);
   const ageFactor = Math.max(0.43, 1 - (2026 - year) * 0.085 - mileageKm / 900000);
@@ -88,7 +91,9 @@ function makeDemoItem(index: number, base: CatalogueVehicle): MarketplaceItem {
   const startingBid = roundPrice(marketPrice * (0.66 + (index % 5) * 0.025));
   const bidCount = status === "upcoming" ? 0 : 5 + ((index * 7) % 46);
   const currentBid = status === "upcoming" ? startingBid : roundPrice(Math.min(marketPrice * 1.04, startingBid + bidCount * (750 + (index % 4) * 250)));
-  const liveOffsetMinutes = 24 + (index * 37) % 420;
+  // Keep every active showcase auction comfortably beyond the next 24 hours.
+  // The catalogue is regenerated per request, so countdowns never go stale.
+  const liveOffsetMinutes = 26 * 60 + (index * 37) % (12 * 60);
   const upcomingOffsetHours = 2 + (index * 5) % 96;
   const endedOffsetHours = 2 + (index * 7) % 168;
   const startsAt = status === "upcoming"
@@ -155,9 +160,18 @@ function makeDemoItem(index: number, base: CatalogueVehicle): MarketplaceItem {
   };
 }
 
-export const DEMO_MARKETPLACE_ITEMS: MarketplaceItem[] = Array.from({ length: 100 }, (_, index) =>
-  makeDemoItem(index, SAUDI_SHOWCASE_ORDER[index % SAUDI_SHOWCASE_ORDER.length]),
-);
+export function createDemoMarketplaceItems(referenceTime = Date.now()) {
+  return Array.from({ length: 100 }, (_, index) =>
+    makeDemoItem(
+      index,
+      SAUDI_SHOWCASE_ORDER[index % SAUDI_SHOWCASE_ORDER.length],
+      referenceTime,
+    ),
+  );
+}
+
+export const DEMO_MARKETPLACE_ITEMS: MarketplaceItem[] =
+  createDemoMarketplaceItems();
 
 function paginate(items: MarketplaceItem[], filters: MarketplaceFilters): MarketplaceResult {
   const filtered = searchMarketplaceItems([...items], filters);
@@ -174,10 +188,10 @@ function paginate(items: MarketplaceItem[], filters: MarketplaceFilters): Market
 
 export const demoMarketplace = {
   list(filters: MarketplaceFilters = DEFAULT_MARKETPLACE_FILTERS) {
-    return paginate(DEMO_MARKETPLACE_ITEMS, filters);
+    return paginate(createDemoMarketplaceItems(), filters);
   },
   landing() {
-    const all = [...DEMO_MARKETPLACE_ITEMS];
+    const all = createDemoMarketplaceItems();
     const live = all.filter((item) => item.status === "live");
     const liveCards = live.slice(0, 4);
     const liveIds = new Set(liveCards.map((item) => item.id));
@@ -202,10 +216,10 @@ export const demoMarketplace = {
     };
   },
   getVehicle(vehicleId: string) {
-    return DEMO_MARKETPLACE_ITEMS.find((item) => item.vehicleId === vehicleId) ?? null;
+    return createDemoMarketplaceItems().find((item) => item.vehicleId === vehicleId) ?? null;
   },
   getAuction(auctionId: string) {
-    const item = DEMO_MARKETPLACE_ITEMS.find((entry) => entry.id === auctionId);
+    const item = createDemoMarketplaceItems().find((entry) => entry.id === auctionId);
     return item ? toDemoAuctionRoom(item) : null;
   },
 };

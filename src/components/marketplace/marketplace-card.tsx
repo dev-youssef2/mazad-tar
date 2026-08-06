@@ -160,32 +160,36 @@ export function MarketplaceCard({
     }
   }
 
-  const target = item.status === "upcoming" ? item.startsAt : item.endsAt;
+  const expiredByTime =
+    (item.status === "live" || item.status === "paused") &&
+    Date.parse(item.endsAt) <= Date.now();
+  const displayStatus = expiredByTime ? "ended" : item.status;
+  const target = displayStatus === "upcoming" ? item.startsAt : item.endsAt;
   const statusLabel =
-    item.status === "live"
+    displayStatus === "live"
       ? "مزاد مباشر"
-      : item.status === "upcoming"
+      : displayStatus === "upcoming"
         ? "مزاد قادم"
-        : item.status === "paused"
+        : displayStatus === "paused"
           ? "المزاد متوقف"
           : "انتهى المزاد";
   const statusVariant =
-    item.status === "live"
+    displayStatus === "live"
       ? "live"
-      : item.status === "upcoming"
+      : displayStatus === "upcoming"
         ? "softUpcoming"
-        : item.status === "paused"
+        : displayStatus === "paused"
           ? "warning"
           : "softEnded";
   const timeLabel =
-    item.status === "upcoming"
+    displayStatus === "upcoming"
       ? `يبدأ بعد ${remaining(target)}`
-      : item.status === "ended"
+      : displayStatus === "ended"
         ? `انتهى قبل ${elapsed(target)}`
         : `باقي ${remaining(target)}`;
-  const endingInMinutes = Math.max(0, Math.floor((Date.parse(item.endsAt) - Date.now()) / 60000));
-  const isEndingSoon = item.status === "live" && endingInMinutes < 5;
-  const isEnded = item.status === "ended";
+  const endingInMinutes = Math.floor((Date.parse(item.endsAt) - Date.now()) / 60000);
+  const isEndingSoon = displayStatus === "live" && endingInMinutes > 0 && endingInMinutes < 5;
+  const isEnded = displayStatus === "ended";
   const hasInspectionReport = Boolean(
     item.engineStatus && item.gearboxStatus && item.chassisStatus,
   );
@@ -297,15 +301,15 @@ export function MarketplaceCard({
         <div className="mt-4 grid grid-cols-[1.1fr_.9fr] gap-3 border-t pt-4">
           <div>
             <p className="text-[11px] text-muted-foreground">
-              {item.status === "upcoming"
+              {displayStatus === "upcoming"
                 ? "مزايدة البداية"
-                : item.status === "ended"
+                : displayStatus === "ended"
                   ? "آخر مزايدة"
                   : "المزايدة الحالية"}
             </p>
             <p className="mt-0.5 text-lg font-black text-primary">
               {formatSar(
-                item.status === "upcoming" ? item.startingBid : item.currentBid,
+                displayStatus === "upcoming" ? item.startingBid : item.currentBid,
               )}
             </p>
           </div>
@@ -332,9 +336,9 @@ export function MarketplaceCard({
               }
             >
               <Gavel />{" "}
-              {item.status === "live"
+              {displayStatus === "live"
                 ? "ادخل المزاد"
-                : item.status === "ended"
+                : displayStatus === "ended"
                   ? "شوف النتيجة"
                   : "شوف الموعد"}
             </Link>

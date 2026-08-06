@@ -10,7 +10,7 @@ import {
   type MarketplaceItem,
   type MarketplaceResult,
 } from "@/domain/marketplace";
-import { DEMO_MARKETPLACE_ITEMS, demoMarketplace } from "@/mock/marketplace-demo";
+import { createDemoMarketplaceItems, demoMarketplace } from "@/mock/marketplace-demo";
 
 const DISCOVERY_STATUSES = ["live", "scheduled", "paused"] as const;
 const SHOWCASE_DATA_ENABLED = process.env.NEXT_PUBLIC_SHOWCASE_DATA !== "false";
@@ -64,8 +64,9 @@ export const marketplaceService = {
     const items = await mapWithConcurrency(candidates, 8, async (session) => roomToMarketplaceItem(await bidRepository.getRoom(client, session.id)));
     // Keep discovery independent from the search strategy. A future semantic/AI
     // provider can implement this contract without changing repositories or UI.
+    const showcaseItems = createDemoMarketplaceItems();
     const inventory = SHOWCASE_DATA_ENABLED
-      ? [...DEMO_MARKETPLACE_ITEMS, ...items.filter((item) => !DEMO_MARKETPLACE_ITEMS.some((demo) => demo.id === item.id || demo.vehicleId === item.vehicleId))]
+      ? [...showcaseItems, ...items.filter((item) => !showcaseItems.some((demo) => demo.id === item.id || demo.vehicleId === item.vehicleId))]
       : items;
     const filtered = structuredMarketplaceSearch.search(inventory, filters);
     const start = (filters.page - 1) * filters.pageSize;
