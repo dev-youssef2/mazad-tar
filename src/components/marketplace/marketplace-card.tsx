@@ -58,7 +58,7 @@ export function MarketplaceCard({
   priority?: boolean;
   compact?: boolean;
 }) {
-  const { user, isPresentationAccount } = useAuth();
+  const { user } = useAuth();
   const [favorite, setFavorite] = useState(false);
   const [compared, setCompared] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,14 +76,14 @@ export function MarketplaceCard({
     setCompared(
       readStoredList(MARKETPLACE_STORAGE.compare).includes(item.vehicleId),
     );
-    if (!user || isPresentationAccount) return;
+    if (!user) return;
     const client = createClientOptional();
     if (!client) return;
     void favoritesRepository
       .listVehicleIds(client, user.id)
       .then((ids) => setFavorite(ids.includes(item.vehicleId)))
       .catch(() => undefined);
-  }, [item.vehicleId, user, isPresentationAccount]);
+  }, [item.vehicleId, user]);
 
   async function toggleFavorite() {
     if (busy) return;
@@ -92,7 +92,7 @@ export function MarketplaceCard({
     try {
       setFavorite(next);
       toggleStoredId(MARKETPLACE_STORAGE.favorites, item.vehicleId);
-      if (user && !isPresentationAccount) {
+      if (user) {
         const client = createClientOptional();
         if (client) {
           if (next)
@@ -191,9 +191,11 @@ export function MarketplaceCard({
   const isEndingSoon = displayStatus === "live" && endingInMinutes > 0 && endingInMinutes < 5;
   const isEnded = displayStatus === "ended";
   const hasInspectionReport = Boolean(
-    item.engineStatus && item.gearboxStatus && item.chassisStatus,
+    item.isDemo && item.engineStatus && item.gearboxStatus && item.chassisStatus,
   );
-  const isVerifiedSeller = item.seller.seller_type !== "individual";
+  const isVerifiedSeller = Boolean(
+    item.isDemo && item.seller.seller_type !== "individual",
+  );
   return (
     <article className={cn("group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-card-hover", isEnded && "bg-card/75 saturate-[.72] hover:saturate-100")}>
       <div

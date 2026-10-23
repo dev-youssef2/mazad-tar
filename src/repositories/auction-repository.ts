@@ -2,6 +2,14 @@ import type { AuctionSession, AuctionSessionStatus } from "@/types/database";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import { isOpenDealStatus } from "@/domain/status";
 
+const PUBLIC_AUCTION_SESSION_COLUMNS = [
+  "id", "vehicle_id", "status", "starts_at", "ends_at", "starting_bid",
+  "current_bid", "min_increment", "reservation_amount", "participant_count",
+  "extension_window_seconds", "extension_seconds", "max_extensions",
+  "extension_count", "seller_decision_due_at", "bid_count", "version",
+  "created_at", "updated_at",
+].join(",");
+
 export type AuctionSessionRow = AuctionSession & {
   highest_bidder_id?: string | null;
   highest_bid_amount?: number | null;
@@ -28,11 +36,11 @@ export const auctionRepository = {
   ): Promise<AuctionSessionRow[]> {
     const { data, error } = await client
       .from("auction_sessions")
-      .select("*")
+      .select(PUBLIC_AUCTION_SESSION_COLUMNS)
       .in("status", statuses)
       .order("starts_at", { ascending: true });
     if (error) throw error;
-    return (data ?? []) as AuctionSessionRow[];
+    return (data ?? []) as unknown as AuctionSessionRow[];
   },
 
   async getById(
@@ -41,7 +49,7 @@ export const auctionRepository = {
   ): Promise<AuctionSessionRow | null> {
     const { data, error } = await client
       .from("auction_sessions")
-      .select("*")
+      .select(PUBLIC_AUCTION_SESSION_COLUMNS)
       .eq("id", id)
       .maybeSingle();
     if (error) throw error;
@@ -54,11 +62,11 @@ export const auctionRepository = {
   ): Promise<AuctionSessionRow | null> {
     const { data, error } = await client
       .from("auction_sessions")
-      .select("*")
+      .select(PUBLIC_AUCTION_SESSION_COLUMNS)
       .eq("vehicle_id", vehicleId)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    const rows = (data ?? []) as AuctionSessionRow[];
+    const rows = (data ?? []) as unknown as AuctionSessionRow[];
     return rows.find((r) => isOpenDealStatus(r.status)) ?? null;
   },
 
@@ -68,10 +76,10 @@ export const auctionRepository = {
   ): Promise<AuctionSessionRow[]> {
     const { data, error } = await client
       .from("auction_sessions")
-      .select("*")
+      .select(PUBLIC_AUCTION_SESSION_COLUMNS)
       .eq("vehicle_id", vehicleId)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return (data ?? []) as AuctionSessionRow[];
+    return (data ?? []) as unknown as AuctionSessionRow[];
   },
 };

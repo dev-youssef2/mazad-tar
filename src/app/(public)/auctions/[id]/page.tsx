@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { demoMarketplace } from "@/mock/marketplace-demo";
+import { isShowcaseDataEnabled } from "@/lib/showcase";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function AuctionDetailPage({ params }: Props) {
   const { id } = await params;
   const client = await createClientOptional();
-  let room = demoMarketplace.getAuction(id);
+  let room = isShowcaseDataEnabled() ? demoMarketplace.getAuction(id) : null;
   if (!room && client) {
     try { room = await bidService.getRoom(client, id); } catch { room = null; }
   }

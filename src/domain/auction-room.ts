@@ -21,7 +21,6 @@ export type AuctionRoom = {
     reservation_amount: number;
     bid_count: number;
     participant_count: number;
-    highest_bidder_id: string | null;
     highest_bidder_label: string | null;
     extension_count: number;
     max_extensions: number;

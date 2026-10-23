@@ -19,6 +19,9 @@ export const MIN_RESERVATION_PER_AUCTION_SAR = DEFAULT_DEPOSIT_SAR_FALLBACK;
 
 export const STORAGE_BUCKETS = {
   vehicleImages: "vehicle-images",
+  // Videos share the public vehicle-media bucket. File type and size are
+  // validated separately by the application before upload.
+  vehicleMedia: "vehicle-images",
   vehicleDocuments: "vehicle-documents",
 } as const;
 

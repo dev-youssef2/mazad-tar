@@ -25,4 +25,13 @@ export const notificationRepository = {
       .eq("user_id", userId);
     if (error) throw error;
   },
+
+  async markAllRead(client: AppSupabaseClient, userId: string) {
+    const { error } = await client
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .is("read_at", null);
+    if (error) throw error;
+  },
 };

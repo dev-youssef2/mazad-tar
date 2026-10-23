@@ -66,19 +66,27 @@ export default function SellerVehicleViewPage() {
           {media.length > 0 ? (
             <Card>
               <CardContent className="p-5">
-                <p className="mb-3 text-sm font-bold">الصور</p>
+                <p className="mb-3 text-sm font-bold">الصور والفيديو</p>
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                   {media.map((m) => (
                     <li
                       key={m.id}
                       className="overflow-hidden rounded-xl border"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={m.url}
-                        alt=""
-                        className="aspect-[4/3] w-full object-cover"
-                      />
+                      {m.media_type === "video" ? (
+                        <video src={m.url} className="aspect-video w-full bg-black object-contain" controls playsInline preload="metadata" />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={m.url}
+                          alt=""
+                          className="aspect-[4/3] w-full object-cover"
+                        />
+                      )}
+                      <p className="p-2 text-center text-xs font-bold">
+                        {m.media_type === "video" ? "فيديو السيارة" : m.media_category === "interior" ? "صورة داخلية" : m.media_category === "engine" ? "صورة المحرك" : "صورة خارجية"}
+                        {m.is_cover ? " · الغلاف" : ""}
+                      </p>
                     </li>
                   ))}
                 </ul>

@@ -360,7 +360,6 @@ export function LiveAuctionRoom({
         ...current.session,
         current_bid: amount,
         bid_count: current.session.bid_count + 1,
-        highest_bidder_id: "showcase-bidder",
         highest_bidder_label: "مزايدتك",
         reserve_met: true,
       },
@@ -389,8 +388,8 @@ export function LiveAuctionRoom({
   const remaining = new Date(target).getTime() - (now + serverOffset);
   const remainingSeconds = Math.max(0, Math.floor(remaining / 1000));
   const timerUrgency = remainingSeconds <= 10 ? "critical" : remainingSeconds <= 30 ? "urgent" : remainingSeconds <= 60 ? "warning" : "normal";
-  const watchingCount = room.session.participant_count + 12;
-  const viewCount = room.session.participant_count * 17 + room.session.bid_count * 6 + 84;
+  const watchingCount = isDemo ? room.session.participant_count + 12 : 0;
+  const viewCount = isDemo ? room.session.participant_count * 17 + room.session.bid_count * 6 + 84 : 0;
   const canBid =
     room.session.status === "live" &&
     remaining > 0 &&
@@ -470,8 +469,10 @@ export function LiveAuctionRoom({
     { icon: Clock3, label: "بداية المزاد", value: dateTimeEn(room.session.starts_at) },
     { icon: Clock3, label: "نهاية المزاد", value: dateTimeEn(room.session.ends_at) },
     { icon: Activity, label: "أقل زيادة", value: sar(room.session.min_increment) },
-    { icon: Eye, label: "المشاهدات", value: numberEn(viewCount) },
-    { icon: Users, label: "المتابعون", value: numberEn(watchingCount) },
+    ...(isDemo ? [
+      { icon: Eye, label: "المشاهدات", value: numberEn(viewCount) },
+      { icon: Users, label: "المتابعون", value: numberEn(watchingCount) },
+    ] : []),
     { icon: UserRound, label: "المشاركون", value: numberEn(room.session.participant_count) },
   ];
   const extendedVehicleFacts: Array<{ icon: LucideIcon; label: string; value: string }> = [
@@ -519,7 +520,7 @@ export function LiveAuctionRoom({
     { label: "إتمام الصفقات", value: isDemo ? "94%" : "غير متوفر" },
     { label: "آخر نشاط", value: isDemo ? "قبل 2 دقائق" : "غير متوفر" },
     { label: "التقييم", value: isDemo ? "4.8/5" : "غير متوفر" },
-    { label: "حالة التحقق", value: isDemo ? "موثّق" : "قيد التحقق" },
+    { label: "حالة التحقق", value: isDemo ? "موثّق" : "غير متوفر" },
   ];
 
   const similarVehicles = [
@@ -703,13 +704,15 @@ export function LiveAuctionRoom({
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <ShieldCheck className="text-primary" /> تقرير الفحص المعتمد
+                    <ShieldCheck className="text-primary" /> {inspectionReport.hasReport ? "تقرير الفحص المعتمد" : "تقرير الفحص"}
                   </CardTitle>
                   <p className="mt-1 text-sm text-muted-foreground">عرض احترافي للتقرير المرفوع من مالك السيارة أو شركة فحص معتمدة.</p>
                 </div>
-                <Badge variant="success" className="border-emerald-200 bg-emerald-50 text-emerald-700">
-                  {inspectionReport.status}
-                </Badge>
+                {inspectionReport.hasReport ? (
+                  <Badge variant="success" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                    {inspectionReport.status}
+                  </Badge>
+                ) : null}
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -750,16 +753,16 @@ export function LiveAuctionRoom({
                   <p className="mt-1 text-sm text-muted-foreground">سيظهر هنا التقرير المعتمد عندما يكون مرفوعًا من المالك أو شركة الفحص.</p>
                 </div>
               )}
-              <div className="rounded-xl border bg-card p-4">
+              {inspectionReport.hasReport ? <div className="rounded-xl border bg-card p-4">
                 <p className="text-xs font-bold text-muted-foreground">ملخص الفحص</p>
                 <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   {inspectionItems.map(({icon:Icon,label,status}) => <div key={label} className="auction-info-card flex items-center gap-3 rounded-xl border p-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="size-5"/></span><div><p className="text-xs text-muted-foreground">{label}</p><strong className={status==="يحتاج ملاحظة"?"text-amber-700":status==="ممتاز"?"text-emerald-700":"text-foreground"}>{status}</strong></div></div>)}
                 </div>
-              </div>
+              </div> : null}
             </CardContent>
           </Card>
 
-          <div className="grid gap-5 md:grid-cols-2">
+          {isDemo ? <div className="grid gap-5 md:grid-cols-2">
             <Card><CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="text-amber-600"/> ملخص الحالة</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">{[
               ["الحوادث", inspectionLabel("الحوادث", room.vehicle.accident_history)],
               ["الرش", room.vehicle.paint_status === "partial" ? "يوجد رش جزئي موضح بالتقرير" : "لا يوجد رش مسجل"],
@@ -767,9 +770,9 @@ export function LiveAuctionRoom({
               ["ملاحظات مهمة", room.vehicle.engine_status === "fair" ? "يوصى بمراجعة ملاحظة المحرك" : "لا توجد ملاحظات جوهرية"],
             ].map(([label,value])=><div key={label} className="flex items-start justify-between gap-4 border-b pb-3 last:border-0 last:pb-0"><span className="text-muted-foreground">{label}</span><strong className={`text-left ${getSummaryTone(String(value))}`}>{value}</strong></div>)}</CardContent></Card>
             <Card><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="text-primary"/> تقرير السيارة</CardTitle></CardHeader><CardContent><p className="text-sm leading-6 text-muted-foreground">ملخص الفحص والصور والملاحظات الأساسية في تقرير واحد واضح.</p><div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2"><Button type="button" variant="outline" onClick={()=>document.getElementById("vehicle-inspection-report")?.scrollIntoView({behavior:"smooth"})}><Eye/> عرض التقرير</Button><Button type="button" onClick={()=>window.print()}><Download/> حفظ التقرير</Button></div><p className="mt-3 text-xs text-muted-foreground">نسخة جاهزة للطباعة والحفظ.</p></CardContent></Card>
-          </div>
+          </div> : null}
 
-          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-bold text-emerald-900 sm:grid-cols-4">{[[ShieldCheck,"تم التحقق من السيارة"],[FileText,"تقرير فحص متوفر"],[ImageIcon,"صور عالية الجودة"],[CheckCircle2,"بيانات موثقة"]].map(([Icon,label])=>{const TrustIcon=Icon as LucideIcon;return <span key={String(label)} className="flex items-center gap-2"><TrustIcon className="size-4 text-emerald-600"/>{String(label)}</span>})}</div>
+          {isDemo ? <div className="grid grid-cols-2 gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-bold text-emerald-900 sm:grid-cols-4">{[[ShieldCheck,"تم التحقق من السيارة"],[FileText,"تقرير فحص متوفر"],[ImageIcon,"صور عالية الجودة"],[CheckCircle2,"بيانات موثقة"]].map(([Icon,label])=>{const TrustIcon=Icon as LucideIcon;return <span key={String(label)} className="flex items-center gap-2"><TrustIcon className="size-4 text-emerald-600"/>{String(label)}</span>})}</div> : null}
 
           <Card className="border-primary/15 shadow-sm">
             <CardHeader>
@@ -783,7 +786,7 @@ export function LiveAuctionRoom({
                     <p className="font-black">{room.seller.display_name || "اسم العارض غير منشور"}</p>
                     {isDemo ? <Badge variant="success"><ShieldCheck className="size-3"/> عارض موثوق</Badge> : null}
                   </div>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Star className="size-3 fill-amber-400 text-amber-400"/> 4.8 من 5</p>
+                  {isDemo ? <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Star className="size-3 fill-amber-400 text-amber-400"/> 4.8 من 5</p> : null}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
@@ -853,7 +856,7 @@ export function LiveAuctionRoom({
                   <strong>{room.session.bid_count}</strong>
                   <p className="text-xs text-muted-foreground">مزايدة مسجلة</p>
                 </div>
-                <div className="rounded-lg border p-3"><Eye className="mx-auto mb-1 h-4 w-4"/><strong>{numberEn(watchingCount)}</strong><p className="text-xs text-muted-foreground">متابع الآن</p></div>
+                {isDemo ? <div className="rounded-lg border p-3"><Eye className="mx-auto mb-1 h-4 w-4"/><strong>{numberEn(watchingCount)}</strong><p className="text-xs text-muted-foreground">متابع الآن</p></div> : null}
                 <div className="rounded-lg border p-3">
                   <Users className="mx-auto mb-1 h-4 w-4" />
                   <strong>{room.session.participant_count}</strong>

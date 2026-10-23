@@ -11,9 +11,9 @@ import {
   type MarketplaceResult,
 } from "@/domain/marketplace";
 import { createDemoMarketplaceItems, demoMarketplace } from "@/mock/marketplace-demo";
+import { isShowcaseDataEnabled } from "@/lib/showcase";
 
 const DISCOVERY_STATUSES = ["live", "scheduled", "paused"] as const;
-const SHOWCASE_DATA_ENABLED = process.env.NEXT_PUBLIC_SHOWCASE_DATA !== "false";
 
 async function mapWithConcurrency<T, R>(values: T[], limit: number, mapper: (value: T) => Promise<R | null>) {
   const output: R[] = [];
@@ -64,8 +64,8 @@ export const marketplaceService = {
     const items = await mapWithConcurrency(candidates, 8, async (session) => roomToMarketplaceItem(await bidRepository.getRoom(client, session.id)));
     // Keep discovery independent from the search strategy. A future semantic/AI
     // provider can implement this contract without changing repositories or UI.
-    const showcaseItems = createDemoMarketplaceItems();
-    const inventory = SHOWCASE_DATA_ENABLED
+    const showcaseItems = isShowcaseDataEnabled() ? createDemoMarketplaceItems() : [];
+    const inventory = showcaseItems.length
       ? [...showcaseItems, ...items.filter((item) => !showcaseItems.some((demo) => demo.id === item.id || demo.vehicleId === item.vehicleId))]
       : items;
     const filtered = structuredMarketplaceSearch.search(inventory, filters);
@@ -105,7 +105,7 @@ export const marketplaceService = {
   },
 
   async getVehicle(client: AppSupabaseClient, vehicleId: string): Promise<MarketplaceItem | null> {
-    const demo = SHOWCASE_DATA_ENABLED ? demoMarketplace.getVehicle(vehicleId) : null;
+    const demo = isShowcaseDataEnabled() ? demoMarketplace.getVehicle(vehicleId) : null;
     if (demo) return demo;
     const session = await auctionRepository.listOpenForVehicle(client, vehicleId);
     if (session) {
@@ -114,9 +114,12 @@ export const marketplaceService = {
     const vehicle = await vehicleRepository.getById(client, vehicleId);
     if (!vehicle) return null;
     const media = await vehicleMediaRepository.listByVehicle(client, vehicleId);
-    const cover = media.find((item) => item.is_cover) ?? media[0];
+    const images = media.filter((item) => item.media_type === "image");
+    const video = media.find((item) => item.media_type === "video");
+    const cover = images.find((item) => item.is_cover) ?? images[0];
     const item = publicVehicleToItem(vehicle, cover?.url ?? null);
-    item.images = media.map((entry) => ({ id: entry.id, url: entry.url, isCover: entry.is_cover, sortOrder: entry.sort_order }));
+    item.images = images.map((entry) => ({ id: entry.id, url: entry.url, isCover: entry.is_cover, sortOrder: entry.sort_order, category: entry.media_category === "other" ? undefined : entry.media_category }));
+    item.videoUrl = video?.url;
     return item;
   },
 };

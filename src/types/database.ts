@@ -276,6 +276,7 @@ export interface Database {
           sort_order: number;
           is_cover: boolean;
           media_type: MediaType;
+          media_category: "exterior" | "interior" | "engine" | "other";
           created_at: string;
         };
         Insert: {
@@ -285,6 +286,7 @@ export interface Database {
           sort_order?: number;
           is_cover?: boolean;
           media_type?: MediaType;
+          media_category?: "exterior" | "interior" | "engine" | "other";
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["vehicle_media"]["Insert"]>;

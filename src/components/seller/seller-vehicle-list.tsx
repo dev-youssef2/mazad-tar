@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { VehicleStatusBadge } from "@/components/seller/vehicle-status-badge";
 import { AuthMessage } from "@/components/auth/auth-message";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 import { cn } from "@/lib/utils";
 
 const FILTERS: Array<{ key: "all" | VehicleStatus; label: string }> = [
@@ -27,7 +28,7 @@ export function SellerVehicleList({
 }: {
   initialFilter?: string;
 }) {
-  const { user, loading: authLoading, isPresentationAccount } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [filter, setFilter] = useState(initialFilter);
   const [items, setItems] = useState<VehicleRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -40,28 +41,6 @@ export function SellerVehicleList({
 
   useEffect(() => {
     if (authLoading) return;
-    if (isPresentationAccount) {
-      const stored = window.localStorage.getItem("mazadtar:submitted-vehicle");
-      const submitted = stored
-        ? (JSON.parse(stored) as { id: string; title: string; city: string; year: string; status: VehicleStatus })
-        : null;
-      const presentationItems = [
-        { id: "car-camry", title: "تويوتا كامري 2025", city: "الرياض", year: 2025, mileage_km: 12500, status: "approved" },
-        { id: "car-landcruiser", title: "تويوتا لاندكروزر 2022", city: "الدمام", year: 2022, mileage_km: 48000, status: "approved" },
-        { id: "car-hilux", title: "تويوتا هايلكس 2021", city: "جدة", year: 2021, mileage_km: 71500, status: "pending_review" },
-        ...(submitted ? [{ ...submitted, year: Number(submitted.year), mileage_km: 0 }] : []),
-      ] as VehicleRow[];
-      setItems(presentationItems);
-      setCounts({
-        all: presentationItems.length,
-        draft: 0,
-        pending_review: presentationItems.filter((item) => item.status === "pending_review").length,
-        approved: presentationItems.filter((item) => item.status === "approved").length,
-        rejected: 0,
-      });
-      setLoading(false);
-      return;
-    }
     if (!isSupabaseConfigured() || !user) {
       setLoading(false);
       return;
@@ -83,7 +62,7 @@ export function SellerVehicleList({
         setCounts(c);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "تعذر التحميل");
+          setError(userFacingError(e, "تعذر تحميل سياراتك الآن. حاول مرة ثانية."));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -92,9 +71,9 @@ export function SellerVehicleList({
     return () => {
       cancelled = true;
     };
-  }, [user, authLoading, isPresentationAccount]);
+  }, [user, authLoading]);
 
-  if (!isSupabaseConfigured() && !isPresentationAccount) {
+  if (!isSupabaseConfigured()) {
     return <AuthMessage type="info">تعذر عرض سياراتك الآن. حاول مرة ثانية بعد قليل.</AuthMessage>;
   }
   if (authLoading || loading) {

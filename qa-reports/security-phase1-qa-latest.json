@@ -1,0 +1,137 @@
+{
+  "project_ref": "vgqjjcqxjbusiwpwtazs",
+  "started_at": "2026-08-08T05:45:22.669Z",
+  "finished_at": "2026-08-08T05:45:51.359Z",
+  "summary": {
+    "pass": 17,
+    "fail": 1
+  },
+  "results": [
+    {
+      "section": "Setup",
+      "name": "create disposable User A, User B and admin",
+      "status": "PASS",
+      "duration_ms": 3126.5539,
+      "detail": null
+    },
+    {
+      "section": "RPC security",
+      "name": "anonymous cannot invoke internal RPC",
+      "status": "PASS",
+      "duration_ms": 129.4315000000006,
+      "detail": null
+    },
+    {
+      "section": "RPC security",
+      "name": "User A cannot invoke internal RPC",
+      "status": "PASS",
+      "duration_ms": 97.88779999999952,
+      "detail": null
+    },
+    {
+      "section": "RPC security",
+      "name": "User B cannot invoke internal RPC",
+      "status": "PASS",
+      "duration_ms": 91.86769999999979,
+      "detail": null
+    },
+    {
+      "section": "RPC security",
+      "name": "admin cannot invoke internal RPC",
+      "status": "PASS",
+      "duration_ms": 116.97130000000016,
+      "detail": null
+    },
+    {
+      "section": "RPC security",
+      "name": "service role cannot invoke internal RPC",
+      "status": "PASS",
+      "duration_ms": 125.9363999999996,
+      "detail": null
+    },
+    {
+      "section": "RLS",
+      "name": "User A cannot read User B profile or wallet",
+      "status": "PASS",
+      "duration_ms": 220.73199999999997,
+      "detail": null
+    },
+    {
+      "section": "RLS",
+      "name": "User A cannot read User B draft vehicle, media or documents",
+      "status": "PASS",
+      "duration_ms": 527.4394000000002,
+      "detail": null
+    },
+    {
+      "section": "RLS",
+      "name": "owner operations remain allowed",
+      "status": "PASS",
+      "duration_ms": 299.2667999999994,
+      "detail": null
+    },
+    {
+      "section": "RLS",
+      "name": "profile owner cannot promote or reactivate self",
+      "status": "PASS",
+      "duration_ms": 507.45989999999983,
+      "detail": null
+    },
+    {
+      "section": "RLS",
+      "name": "admin can read and manage cross-user records",
+      "status": "PASS",
+      "duration_ms": 377.78539999999975,
+      "detail": null
+    },
+    {
+      "section": "Storage",
+      "name": "User A can upload to own image and private-document paths",
+      "status": "PASS",
+      "duration_ms": 1179.2525999999998,
+      "detail": null
+    },
+    {
+      "section": "Storage",
+      "name": "User A cannot upload into User B path",
+      "status": "PASS",
+      "duration_ms": 117.89650000000074,
+      "detail": null
+    },
+    {
+      "section": "Storage",
+      "name": "User A cannot read User B private document",
+      "status": "PASS",
+      "duration_ms": 372.4295000000002,
+      "detail": null
+    },
+    {
+      "section": "Storage",
+      "name": "User B cannot delete User A media",
+      "status": "PASS",
+      "duration_ms": 412.2518,
+      "detail": null
+    },
+    {
+      "section": "Auction exposure",
+      "name": "Realtime publishes updates without bidder or winner UUIDs",
+      "status": "FAIL",
+      "duration_ms": 18400.865400000002,
+      "detail": "wait_timeout"
+    },
+    {
+      "section": "Auction exposure",
+      "name": "direct sensitive-column reads are denied but safe projection works",
+      "status": "PASS",
+      "duration_ms": 730.8356000000022,
+      "detail": null
+    },
+    {
+      "section": "Cleanup",
+      "name": "remove disposable QA fixtures",
+      "status": "PASS",
+      "duration_ms": 0,
+      "detail": null
+    }
+  ]
+}

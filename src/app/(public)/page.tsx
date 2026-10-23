@@ -8,6 +8,7 @@ import { ServicesSection } from "@/components/home/services-section";
 import { TrustSection } from "@/components/home/trust-section";
 import { ExploreMarketplace, HomeFaq, MarketplaceStats } from "@/components/home/marketplace-discovery";
 import { getServerI18n } from "@/i18n/server";
+import { isShowcaseDataEnabled } from "@/lib/showcase";
 
 export const metadata: Metadata = {
   title: "مزادات السيارات في السعودية",
@@ -27,7 +28,9 @@ export default async function HomePage() {
   const discovery = client
     ? await marketplaceService.landing(client).catch(() => null)
     : null;
-  const data = discovery ?? demoMarketplace.landing();
+  const data = discovery ?? (isShowcaseDataEnabled()
+    ? demoMarketplace.landing()
+    : { all: [], live: [], endingSoon: [], featured: [], premium: [], recent: [], ended: [] });
   const primaryIds = new Set([...data.live, ...data.endingSoon].map((item) => item.id));
   const active = [...data.all].filter((item) => !primaryIds.has(item.id)).sort((a, b) => b.bidCount + b.participantCount - a.bidCount - a.participantCount).slice(0, 4);
   const discoveryIds = new Set([...primaryIds, ...active.map((item) => item.id)]);

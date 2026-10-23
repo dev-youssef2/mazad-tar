@@ -2,6 +2,7 @@ import { participationRepository } from "@/repositories/participation-repository
 import type { AuctionParticipation } from "@/types/database";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 /**
  * Deposit participation: reserve only via join RPC.
@@ -39,7 +40,7 @@ export const participationService = {
       if (error.message.includes("seller_cannot_join")) {
         throw new Error("لا يمكن للبائع المشاركة في مزاد سيارته");
       }
-      throw new Error(error.message);
+      throw new Error(userFacingError(error, "تعذر الانضمام إلى المزاد الآن. حاول مرة ثانية."));
     }
     return data as AuctionParticipation;
   },

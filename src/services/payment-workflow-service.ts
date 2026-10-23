@@ -3,6 +3,7 @@ import { paymentRepository } from "@/repositories/payment-repository";
 import type { PaymentKind } from "@/domain/status";
 import type { AuctionSessionRow } from "@/repositories/auction-repository";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 /**
  * Strict payment order:
@@ -115,5 +116,5 @@ function mapError(message: string): Error {
     return new Error("السعر غير معتمد من الإدارة");
   if (message.includes("illegal_transition"))
     return new Error("انتقال حالة غير مسموح");
-  return new Error(message);
+  return new Error(userFacingError(message, "تعذر تحديث خطوة الدفع الآن. حاول مرة ثانية."));
 }

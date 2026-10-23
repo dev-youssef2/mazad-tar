@@ -3,6 +3,7 @@ import { auctionRepository } from "@/repositories/auction-repository";
 import type { AuctionSessionRow } from "@/repositories/auction-repository";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { sessionStateMachine } from "@/domain/state-machine";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 /**
  * Auction lifecycle — session status is SOT.
@@ -97,5 +98,5 @@ function mapRpcError(message: string): Error {
   for (const [k, v] of Object.entries(map)) {
     if (message.includes(k)) return new Error(v);
   }
-  return new Error(message);
+  return new Error(userFacingError(message, "تعذر تحديث المزاد الآن. حاول مرة ثانية."));
 }

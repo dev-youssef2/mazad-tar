@@ -2,6 +2,7 @@ import type { AppSupabaseClient } from "@/lib/supabase/types";
 import { refundRepository } from "@/repositories/refund-repository";
 import type { RefundRequest } from "@/repositories/refund-repository";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 /**
  * Manual refund only.
@@ -35,7 +36,7 @@ export const refundService = {
       if (error.message.includes("refund_already_requested")) {
         throw new Error("طلب استرداد قيد المعالجة بالفعل");
       }
-      throw new Error(error.message);
+      throw new Error(userFacingError(error, "تعذر إرسال طلب الاسترداد الآن. حاول مرة ثانية."));
     }
     return data as RefundRequest;
   },
@@ -54,7 +55,7 @@ export const refundService = {
       p_idempotency_key:
         idempotencyKey ?? newIdempotencyKey(`refund_${action}`),
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(userFacingError(error, "تعذر تحديث طلب الاسترداد الآن. حاول مرة ثانية."));
     return data as RefundRequest;
   },
 };

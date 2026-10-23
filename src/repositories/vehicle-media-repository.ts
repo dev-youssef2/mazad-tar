@@ -1,5 +1,7 @@
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import type { Tables } from "@/types/database";
+import type { MediaType } from "@/types/database";
+import type { VehicleMediaCategory } from "@/lib/vehicle-constants";
 
 export type VehicleMedia = Tables<"vehicle_media">;
 
@@ -24,11 +26,13 @@ export const vehicleMediaRepository = {
       url: string;
       sort_order: number;
       is_cover: boolean;
+      media_type: MediaType;
+      media_category: VehicleMediaCategory;
     },
   ): Promise<VehicleMedia> {
     const { data, error } = await client
       .from("vehicle_media")
-      .insert({ ...row, media_type: "image" })
+      .insert(row)
       .select("*")
       .single();
     if (error) throw error;
@@ -41,15 +45,17 @@ export const vehicleMediaRepository = {
   },
 
   async setCover(client: AppSupabaseClient, vehicleId: string, mediaId: string) {
-    await client
+    const { error: clearError } = await client
       .from("vehicle_media")
       .update({ is_cover: false })
       .eq("vehicle_id", vehicleId);
+    if (clearError) throw clearError;
     const { error } = await client
       .from("vehicle_media")
       .update({ is_cover: true })
       .eq("id", mediaId)
-      .eq("vehicle_id", vehicleId);
+      .eq("vehicle_id", vehicleId)
+      .eq("media_type", "image");
     if (error) throw error;
   },
 

@@ -183,6 +183,9 @@ create table if not exists public.vehicle_media (
   sort_order int not null default 0,
   is_cover boolean not null default false,
   media_type public.media_type not null default 'image',
+  media_category text not null default 'exterior'
+    constraint vehicle_media_category_check
+    check (media_category in ('exterior', 'interior', 'engine', 'other')),
   created_at timestamptz not null default now()
 );
 create index if not exists vehicle_media_vehicle_idx on public.vehicle_media (vehicle_id, sort_order);
@@ -454,6 +457,8 @@ create table if not exists public.auction_transition_rules (
   to_status text not null,
   primary key (from_status, event)
 );
+alter table public.auction_transition_rules enable row level security;
+revoke all on table public.auction_transition_rules from public, anon, authenticated;
 truncate public.auction_transition_rules;
 insert into public.auction_transition_rules (from_status, event, to_status) values
   ('scheduled', 'start_live', 'live'),

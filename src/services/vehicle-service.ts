@@ -7,9 +7,11 @@ import {
 import {
   MAX_DOC_SIZE_BYTES,
   MAX_IMAGE_SIZE_BYTES,
+  MAX_VIDEO_SIZE_BYTES,
   MAX_VEHICLE_IMAGES,
   ACCEPTED_DOC_TYPES,
   ACCEPTED_IMAGE_TYPES,
+  ACCEPTED_VIDEO_TYPES,
 } from "@/lib/vehicle-constants";
 import { vehicleRepository, type VehicleRow } from "@/repositories/vehicle-repository";
 import { vehicleMediaRepository } from "@/repositories/vehicle-media-repository";
@@ -17,6 +19,8 @@ import { vehicleDocumentRepository } from "@/repositories/vehicle-document-repos
 import { storageService } from "@/services/storage-service";
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import type { DocType } from "@/types/database";
+import type { VehicleMediaCategory } from "@/lib/vehicle-constants";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 export const vehicleService = {
   async getSellerVehicles(client: AppSupabaseClient, sellerId: string) {
@@ -49,7 +53,7 @@ export const vehicleService = {
         .from("profiles")
         .update({ is_seller: true, seller_type: "individual" })
         .eq("id", userId);
-      if (error) throw error;
+      if (error) throw new Error(userFacingError(error, "تعذر تفعيل حساب البائع الآن. حاول مرة ثانية."));
     }
   },
 
@@ -101,15 +105,16 @@ export const vehicleService = {
     );
     const errors = validateForSubmit(
       values,
-      media.length,
+      media.filter((item) => item.media_type === "image").length,
       docs.map((d) => d.doc_type),
     );
     if (Object.keys(errors).length) {
       const first = Object.values(errors)[0];
       throw new Error(first || "تحقق من النموذج");
     }
-    if (!media.some((m) => m.is_cover) && media[0]) {
-      await vehicleMediaRepository.setCover(client, vehicleId, media[0].id);
+    const images = media.filter((item) => item.media_type === "image");
+    if (!images.some((m) => m.is_cover) && images[0]) {
+      await vehicleMediaRepository.setCover(client, vehicleId, images[0].id);
     }
 
     await this.ensureSellerProfile(client, userId);
@@ -134,6 +139,7 @@ export const vehicleService = {
     userId: string,
     vehicleId: string,
     file: File,
+    category: VehicleMediaCategory,
   ) {
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type as (typeof ACCEPTED_IMAGE_TYPES)[number])) {
       throw new Error("صيغة الصورة غير مدعومة (JPEG/PNG/WebP)");
@@ -145,7 +151,8 @@ export const vehicleService = {
       client,
       vehicleId,
     );
-    if (existing.length >= MAX_VEHICLE_IMAGES) {
+    const images = existing.filter((item) => item.media_type === "image");
+    if (images.length >= MAX_VEHICLE_IMAGES) {
       throw new Error(`الحد الأقصى ${MAX_VEHICLE_IMAGES} صورة`);
     }
     const { publicUrl } = await storageService.uploadVehicleImage(
@@ -154,12 +161,58 @@ export const vehicleService = {
       vehicleId,
       file,
     );
-    const isCover = existing.length === 0;
+    const isCover = images.length === 0;
+    return vehicleMediaRepository.insert(client, {
+      vehicle_id: vehicleId,
+      url: publicUrl,
+      sort_order: images.length,
+      is_cover: isCover,
+      media_type: "image",
+      media_category: category,
+    });
+  },
+
+  async uploadVideo(
+    client: AppSupabaseClient,
+    userId: string,
+    vehicleId: string,
+    file: File,
+  ) {
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const normalizedType =
+      file.type === "video/webm" || extension === "webm"
+        ? "video/webm"
+        : file.type === "video/mp4" ||
+            file.type === "video/x-m4v" ||
+            file.type === "application/octet-stream" ||
+            extension === "mp4" ||
+            extension === "m4v"
+          ? "video/mp4"
+          : null;
+    if (!normalizedType || !ACCEPTED_VIDEO_TYPES.includes(normalizedType)) {
+      throw new Error("صيغة الفيديو غير مدعومة (MP4/WebM)");
+    }
+    if (file.size > MAX_VIDEO_SIZE_BYTES) {
+      throw new Error("حجم الفيديو أكبر من 50 ميجابايت");
+    }
+    const existing = await vehicleMediaRepository.listByVehicle(client, vehicleId);
+    if (existing.some((item) => item.media_type === "video")) {
+      throw new Error("يمكن إضافة فيديو واحد فقط للسيارة");
+    }
+    const { publicUrl } = await storageService.uploadVehicleVideo(
+      client,
+      userId,
+      vehicleId,
+      file,
+      normalizedType,
+    );
     return vehicleMediaRepository.insert(client, {
       vehicle_id: vehicleId,
       url: publicUrl,
       sort_order: existing.length,
-      is_cover: isCover,
+      is_cover: false,
+      media_type: "video",
+      media_category: "other",
     });
   },
 
@@ -203,7 +256,7 @@ export const vehicleService = {
     const { data, error } = await client.storage
       .from("vehicle-documents")
       .createSignedUrl(path, 60 * 10);
-    if (error) throw error;
+    if (error) throw new Error(userFacingError(error, "تعذر فتح المستند الآن. حاول مرة ثانية."));
     return data.signedUrl;
   },
 
@@ -232,7 +285,7 @@ export const vehicleService = {
       if (error.message.includes("not_pending")) {
         throw new Error("السيارة ليست قيد المراجعة");
       }
-      throw new Error(error.message);
+      throw new Error(userFacingError(error, "تعذر تسجيل قرار المراجعة الآن. حاول مرة ثانية."));
     }
     return data as VehicleRow;
   },

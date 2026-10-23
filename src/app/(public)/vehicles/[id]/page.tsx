@@ -18,6 +18,7 @@ import {
 import { createClientOptional } from "@/lib/supabase/server";
 import { marketplaceService } from "@/services/marketplace-service";
 import { demoMarketplace } from "@/mock/marketplace-demo";
+import { isShowcaseDataEnabled } from "@/lib/showcase";
 import { auctionHeat, type MarketplaceItem } from "@/domain/marketplace";
 import { formatSar } from "@/lib/format";
 import { featureLabels, localizeVehicleName, vehicleLabel } from "@/lib/vehicle-labels";
@@ -34,7 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 type Props = { params: Promise<{ id: string }> };
 
 async function load(id: string) {
-  const demo = demoMarketplace.getVehicle(id);
+  const demo = isShowcaseDataEnabled() ? demoMarketplace.getVehicle(id) : null;
   if (demo) return demo;
   const client = await createClientOptional();
   if (!client) return null;

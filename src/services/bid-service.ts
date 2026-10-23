@@ -1,6 +1,7 @@
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { bidRepository } from "@/repositories/bid-repository";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 const BID_ERRORS: Array<[string, string]> = [
   ["not_authenticated", "سجّل الدخول للمزايدة"],
@@ -16,7 +17,7 @@ const BID_ERRORS: Array<[string, string]> = [
 
 function mapBidError(message: string): Error {
   const match = BID_ERRORS.find(([code]) => message.includes(code));
-  return new Error(match?.[1] ?? message);
+  return new Error(match?.[1] ?? userFacingError(message, "تعذر تسجيل المزايدة الآن. تحقق من القيمة وحاول مرة ثانية."));
 }
 
 export const bidService = {

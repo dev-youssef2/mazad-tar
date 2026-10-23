@@ -22,10 +22,10 @@ export function AdminSidebar() {
       icon: Car,
       label: locale === "ar" ? "مراجعة السيارات" : "Vehicle review",
     },
-    { href: "/admin/auctions", icon: Gavel, label: locale === "ar" ? "المزادات" : "Auctions" },
-    { href: "/admin/users", icon: Users, label: locale === "ar" ? "المستخدمون" : "Users" },
-    { href: "/admin/wallet", icon: WalletCards, label: locale === "ar" ? "المحافظ" : "Wallets" },
-    { href: "/admin/settings", icon: Settings, label: locale === "ar" ? "الإعدادات" : "Settings" },
+    { href: "/admin/auctions", icon: Gavel, label: locale === "ar" ? "المزادات" : "Auctions", pending: true },
+    { href: "/admin/users", icon: Users, label: locale === "ar" ? "المستخدمون" : "Users", pending: true },
+    { href: "/admin/wallet", icon: WalletCards, label: locale === "ar" ? "المحافظ" : "Wallets", pending: true },
+    { href: "/admin/settings", icon: Settings, label: locale === "ar" ? "الإعدادات" : "Settings", pending: true },
   ];
 
   return (
@@ -54,6 +54,11 @@ export function AdminSidebar() {
             >
               <Icon className="h-4 w-4" />
               {link.label}
+              {link.pending ? (
+                <span className="ms-auto rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                  {locale === "ar" ? "قريبًا" : "Soon"}
+                </span>
+              ) : null}
             </Link>
           );
         })}

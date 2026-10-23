@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { createClientOptional } from "@/lib/supabase/server";
-import { parseMarketplaceFilters } from "@/domain/marketplace";
+import { parseMarketplaceFilters, type MarketplaceResult } from "@/domain/marketplace";
 import { marketplaceService } from "@/services/marketplace-service";
 import { MarketplaceExplorer } from "@/components/marketplace/marketplace-explorer";
 import { Container } from "@/components/ui/container";
 import { demoMarketplace } from "@/mock/marketplace-demo";
+import { isShowcaseDataEnabled } from "@/lib/showcase";
 
 export const metadata: Metadata = {
   title: "مزادات السيارات",
@@ -26,10 +27,22 @@ type Props = {
 export default async function AuctionsPage({ searchParams }: Props) {
   const filters = parseMarketplaceFilters(await searchParams);
   const client = await createClientOptional();
-  const fallback = demoMarketplace.list(filters);
-  const result = client
-    ? await marketplaceService.list(client, filters).catch(() => fallback)
-    : fallback;
+  let initialError = false;
+  const empty: MarketplaceResult = { items: [], total: 0, page: filters.page, pageSize: filters.pageSize, hasMore: false, suggestions: [] };
+  let result: MarketplaceResult = empty;
+  if (client) {
+    try {
+      result = await marketplaceService.list(client, filters);
+    } catch {
+      initialError = true;
+    }
+  } else {
+    initialError = true;
+  }
+  if (initialError && isShowcaseDataEnabled()) {
+    result = demoMarketplace.list(filters);
+    initialError = false;
+  }
   const liveCount = result.items.filter((item) => item.status === "live").length;
   const cityCount = new Set(result.items.map((item) => item.city)).size;
   const today = new Date().toDateString();
@@ -61,7 +74,7 @@ export default async function AuctionsPage({ searchParams }: Props) {
           initial={result}
           filters={filters}
           availableItems={result.items}
-          initialError={false}
+          initialError={initialError}
         />
       </Container>
     </>

@@ -62,6 +62,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { AuthMessage } from "@/components/auth/auth-message";
 import { cn } from "@/lib/utils";
+import {
+  Camera,
+  CheckCircle2,
+  GripVertical,
+  ImagePlus,
+  Play,
+  Star,
+  Trash2,
+  Upload,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
+import type { VehicleMediaCategory } from "@/lib/vehicle-constants";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 const STEPS = [
   "البيانات الأساسية",
@@ -79,11 +93,29 @@ const DOC_LABELS: Record<string, string> = {
   other: "مستند إضافي",
 };
 
+const MEDIA_CATEGORY_LABELS: Record<VehicleMediaCategory, string> = {
+  exterior: "صور خارجية",
+  interior: "صور داخلية",
+  engine: "صور المحرك",
+  other: "صور إضافية",
+};
+
+const IMAGE_UPLOAD_OPTIONS: Array<{
+  category: VehicleMediaCategory;
+  title: string;
+  hint: string;
+  icon: LucideIcon;
+}> = [
+  { category: "exterior", title: "إضافة صور خارجية", hint: "الأمام، الخلف والجوانب", icon: Camera },
+  { category: "interior", title: "إضافة صور داخلية", hint: "المقاعد، الطبلون والمقصورة", icon: ImagePlus },
+  { category: "engine", title: "إضافة صور المحرك", hint: "صورة واضحة لحجرة المحرك", icon: Camera },
+];
+
 type Props = { vehicleId?: string };
 
 export function VehicleWizard({ vehicleId: initialId }: Props) {
   const router = useRouter();
-  const { user, loading: authLoading, isPresentationAccount } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [step, setStep] = useState(0);
   const form = useForm<VehicleFormValues>({
     defaultValues: emptyVehicleForm(),
@@ -107,6 +139,14 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   const client = useMemo(() => createClientOptional(), []);
   const features = watch("features") ?? [];
   const hasWarranty = watch("has_warranty");
+  const imageMedia = useMemo(
+    () => media.filter((item) => item.media_type === "image"),
+    [media],
+  );
+  const videoMedia = useMemo(
+    () => media.find((item) => item.media_type === "video") ?? null,
+    [media],
+  );
 
   const reloadMediaDocs = useCallback(
     async (id: string) => {
@@ -117,6 +157,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
       ]);
       setMedia(m);
       setDocuments(d);
+      return { media: m, documents: d };
     },
     [client],
   );
@@ -152,11 +193,6 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
 
   async function ensureVehicleSaved(): Promise<string> {
     if (!user) throw new Error("يلزم تسجيل الدخول");
-    if (isPresentationAccount) {
-      const id = vehicleId ?? `vehicle-${Date.now()}`;
-      setVehicleId(id);
-      return id;
-    }
     if (!client) throw new Error("تعذر حفظ البيانات الآن");
     const current = getValues();
     if (vehicleId) {
@@ -175,14 +211,19 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     if (step === 1) e = validateStep2(current);
     if (step === 2) e = validateStep3(current);
     if (step === 3) e = validateStep4(current);
-    if (step === 4) e = validateImages(media.length, false);
+    if (step === 4) e = validateImages(imageMedia.length, false);
     if (step === 5)
       e = validateDocuments(
         documents.map((d) => d.doc_type),
         false,
       );
     setErrors(e);
-    return Object.keys(e).length === 0;
+    const firstError = Object.values(e)[0];
+    if (firstError) {
+      setBanner({ type: "error", text: firstError });
+      return false;
+    }
+    return true;
   }
 
   async function goNext() {
@@ -198,7 +239,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "خطأ",
+        text: userFacingError(err, "تعذر حفظ المواصفات. راجع الخانات الموضحة وحاول مرة ثانية."),
       });
     } finally {
       setBusy(false);
@@ -211,13 +252,13 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     try {
       const id = await ensureVehicleSaved();
       setBanner({ type: "success", text: "تم حفظ المسودة" });
-      if (!initialId && !isPresentationAccount) {
+      if (!initialId) {
         router.replace(`/dashboard/vehicles/${id}/edit`);
       }
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "خطأ",
+        text: userFacingError(err, "تعذر حفظ المسودة. راجع البيانات وحاول مرة ثانية."),
       });
     } finally {
       setBusy(false);
@@ -225,14 +266,14 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function submitReview() {
-    if (!user || (!client && !isPresentationAccount)) return;
+    if (!user || !client) return;
     const current = getValues();
     const e = {
       ...validateStep1(current),
       ...validateStep2(current),
       ...validateStep3(current),
       ...validateStep4(current),
-      ...validateImages(media.length, true),
+      ...validateImages(imageMedia.length, true),
       ...validateDocuments(
         documents.map((d) => d.doc_type),
         true,
@@ -250,75 +291,74 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
-      if (isPresentationAccount) {
-        window.localStorage.setItem(
-          "mazadtar:submitted-vehicle",
-          JSON.stringify({
-            id,
-            title: `${current.make} ${current.model} ${current.year}`,
-            city: current.city,
-            year: current.year,
-            status: "pending_review",
-            submittedAt: new Date().toISOString(),
-          }),
-        );
-        setBanner({
-          type: "success",
-          text: "تم استلام طلب إضافة السيارة بنجاح، وسيتم مراجعته قبل نشرها.",
-        });
-        setSubmitted(true);
-        return;
-      }
-      await vehicleService.submitForReview(client!, user.id, current, id);
+      await vehicleService.submitForReview(client, user.id, current, id);
       setBanner({ type: "success", text: "تم الإرسال للمراجعة" });
       router.push("/dashboard/vehicles?status=pending_review");
       router.refresh();
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "خطأ",
+        text: userFacingError(err, "تعذر إرسال السيارة للمراجعة. راجع البيانات وحاول مرة ثانية."),
       });
     } finally {
       setBusy(false);
     }
   }
 
-  async function onImagesSelected(files: FileList | null) {
-    if (!files?.length || !user || (!client && !isPresentationAccount)) return;
+  async function onImagesSelected(
+    files: FileList | null,
+    category: VehicleMediaCategory,
+  ) {
+    // FileList is live: clearing the native input also empties it. Snapshot the
+    // selected File objects before the first await so the upload cannot lose
+    // its selection while the draft is being saved.
+    const selectedFiles = Array.from(files ?? []);
+    if (!selectedFiles.length || !user || !client) return;
     setBusy(true);
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
-      if (isPresentationAccount) {
-        const selected = Array.from(files).slice(
-          0,
-          Math.max(0, MAX_VEHICLE_IMAGES - media.length),
-        );
-        const createdAt = new Date().toISOString();
-        setMedia((current) => [
-          ...current,
-          ...selected.map((file, index) => ({
-            id: `image-${Date.now()}-${index}`,
-            vehicle_id: id,
-            url: URL.createObjectURL(file),
-            sort_order: current.length + index,
-            is_cover: current.length === 0 && index === 0,
-            media_type: "image" as const,
-            created_at: createdAt,
-          })),
-        ]);
-        setBanner({ type: "success", text: "تم رفع الصور بنجاح" });
-        return;
+      const remaining = MAX_VEHICLE_IMAGES - imageMedia.length;
+      const uploadedIds: string[] = [];
+      for (const file of selectedFiles.slice(0, remaining)) {
+        const uploaded = await vehicleService.uploadImage(client, user.id, id, file, category);
+        uploadedIds.push(uploaded.id);
       }
-      for (const file of Array.from(files)) {
-        if (media.length >= MAX_VEHICLE_IMAGES) break;
-        await vehicleService.uploadImage(client!, user.id, id, file);
+      const refreshed = await reloadMediaDocs(id);
+      const confirmed = refreshed?.media.filter((item) => uploadedIds.includes(item.id)) ?? [];
+      if (!uploadedIds.length || confirmed.length !== uploadedIds.length) {
+        throw new Error("تم استلام الملف، لكن تعذر تأكيد حفظ الصورة. حدّث الصفحة وحاول مرة ثانية.");
       }
-      await reloadMediaDocs(id);
+      setBanner({
+        type: "success",
+        text: uploadedIds.length === 1 ? "تم رفع الصورة وظهرت في المعرض." : `تم رفع ${uploadedIds.length} صور وظهرت في المعرض.`,
+      });
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "رفع الصورة فشل",
+        text: userFacingError(err, "تعذر رفع الصورة. تحقق من الصيغة والحجم وحاول مرة ثانية."),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onVideoSelected(file: File | null) {
+    if (!file || !user || !client) return;
+    setBusy(true);
+    setBanner(null);
+    try {
+      const id = await ensureVehicleSaved();
+      const uploaded = await vehicleService.uploadVideo(client, user.id, id, file);
+      const refreshed = await reloadMediaDocs(id);
+      if (!refreshed?.media.some((item) => item.id === uploaded.id && item.media_type === "video")) {
+        throw new Error("تم استلام الملف، لكن تعذر تأكيد حفظ الفيديو. حدّث الصفحة وحاول مرة ثانية.");
+      }
+      setBanner({ type: "success", text: "تم رفع الفيديو وظهر في المعاينة." });
+    } catch (err) {
+      setBanner({
+        type: "error",
+        text: userFacingError(err, "تعذر رفع الفيديو. تحقق من الصيغة والحجم وحاول مرة ثانية."),
       });
     } finally {
       setBusy(false);
@@ -326,33 +366,17 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function onDocSelected(docType: DocType, file: File | null) {
-    if (!file || !user || (!client && !isPresentationAccount)) return;
+    if (!file || !user || !client) return;
     setBusy(true);
     setBanner(null);
     try {
       const id = await ensureVehicleSaved();
-      if (isPresentationAccount) {
-        setDocuments((current) => [
-          ...current.filter((document) => document.doc_type !== docType),
-          {
-            id: `document-${docType}-${Date.now()}`,
-            vehicle_id: id,
-            uploaded_by: user.id,
-            doc_type: docType,
-            url: "#",
-            file_name: file.name,
-            created_at: new Date().toISOString(),
-          },
-        ]);
-        setBanner({ type: "success", text: "تم رفع المستند بنجاح" });
-        return;
-      }
-      await vehicleService.uploadDocument(client!, user.id, id, file, docType);
+      await vehicleService.uploadDocument(client, user.id, id, file, docType);
       await reloadMediaDocs(id);
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "رفع المستند فشل",
+        text: userFacingError(err, "تعذر رفع المستند. تحقق من الصيغة والحجم وحاول مرة ثانية."),
       });
     } finally {
       setBusy(false);
@@ -360,19 +384,15 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function removeMedia(id: string) {
-    if (!vehicleId || (!client && !isPresentationAccount)) return;
+    if (!vehicleId || !client) return;
     setBusy(true);
     try {
-      if (isPresentationAccount) {
-        setMedia((current) => current.filter((item) => item.id !== id));
-        return;
-      }
-      await vehicleMediaRepository.delete(client!, id);
+      await vehicleMediaRepository.delete(client, id);
       await reloadMediaDocs(vehicleId);
     } catch (err) {
       setBanner({
         type: "error",
-        text: err instanceof Error ? err.message : "خطأ",
+        text: userFacingError(err, "تعذر حذف الملف الآن. حاول مرة ثانية."),
       });
     } finally {
       setBusy(false);
@@ -380,30 +400,25 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
   }
 
   async function setCover(id: string) {
-    if (!vehicleId || (!client && !isPresentationAccount)) return;
-    if (isPresentationAccount) {
-      setMedia((current) =>
-        current.map((item) => ({ ...item, is_cover: item.id === id })),
-      );
-      return;
-    }
-    await vehicleMediaRepository.setCover(client!, vehicleId, id);
+    if (!vehicleId || !client) return;
+    await vehicleMediaRepository.setCover(client, vehicleId, id);
     await reloadMediaDocs(vehicleId);
   }
 
   async function onDropReorder(targetId: string) {
-    if (!dragId || !vehicleId || dragId === targetId || (!client && !isPresentationAccount)) return;
-    const ids = media.map((m) => m.id);
+    if (!dragId || !vehicleId || dragId === targetId || !client) return;
+    const ids = imageMedia.map((m) => m.id);
     const from = ids.indexOf(dragId);
     const to = ids.indexOf(targetId);
     if (from < 0 || to < 0) return;
     ids.splice(from, 1);
     ids.splice(to, 0, dragId);
+    const orderedIds = [...ids, ...media.filter((m) => m.media_type === "video").map((m) => m.id)];
     setMedia((prev) => {
       const map = new Map(prev.map((m) => [m.id, m]));
-      return ids.map((id, i) => ({ ...map.get(id)!, sort_order: i }));
+      return orderedIds.map((id, i) => ({ ...map.get(id)!, sort_order: i }));
     });
-    if (!isPresentationAccount) await vehicleMediaRepository.reorder(client!, ids);
+    await vehicleMediaRepository.reorder(client, orderedIds);
     setDragId(null);
   }
 
@@ -414,7 +429,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
     setValue("features", next, { shouldDirty: true });
   }
 
-  if (!isSupabaseConfigured() && !isPresentationAccount) {
+  if (!isSupabaseConfigured()) {
     return (
       <AuthMessage type="info">خدمة إضافة السيارات غير متاحة الآن. حاول مرة ثانية بعد قليل.</AuthMessage>
     );
@@ -539,7 +554,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                 <Input {...register("plate_number")} />
               </Field>
               <Field label="قراءة العداد" error={errors.odometer_value}>
-                <Input type="number" min={0} {...register("odometer_value")} />
+                <Input type="number" min={0} max={10_000_000} step={1} inputMode="numeric" {...register("odometer_value")} />
               </Field>
               <Field label="وحدة العداد" error={errors.odometer_unit}>
                 <RadioRow
@@ -610,8 +625,10 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                 <div className="flex gap-2">
                   <Input
                     type="number"
-                    step="0.1"
-                    min={0}
+                    step={values.engine_size_unit === "cc" ? 1 : 0.1}
+                    min={0.1}
+                    max={values.engine_size_unit === "cc" ? 20_000 : 20}
+                    inputMode="decimal"
                     className="flex-1"
                     {...register("engine_size")}
                     placeholder="2.5"
@@ -635,7 +652,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                 </div>
               </Field>
               <Field label="قوة المحرك (حصان)" error={errors.engine_power_hp}>
-                <Input type="number" min={0} {...register("engine_power_hp")} />
+                <Input type="number" min={0} max={5_000} step={1} inputMode="numeric" {...register("engine_power_hp")} />
               </Field>
               <Field label="عدد السلندرات" error={errors.cylinders}>
                 <SelectNative
@@ -695,10 +712,10 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                 />
               </Field>
               <Field label="عدد المفاتيح" error={errors.keys_count}>
-                <Input type="number" min={0} {...register("keys_count")} />
+                <Input type="number" min={0} max={10} step={1} inputMode="numeric" {...register("keys_count")} />
               </Field>
               <Field label="عدد الملاك السابقين" error={errors.owners_count}>
-                <Input type="number" min={0} {...register("owners_count")} />
+                <Input type="number" min={0} max={20} step={1} inputMode="numeric" {...register("owners_count")} />
               </Field>
               <Field label="سجل الصيانة" error={errors.service_history}>
                 <SelectNative
@@ -826,37 +843,111 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
           ) : null}
 
           {step === 4 ? (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                الحد الأدنى {MIN_VEHICLE_IMAGES} · الأقصى {MAX_VEHICLE_IMAGES} ·
-                اسحب لإعادة الترتيب
-              </p>
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-black">صور وفيديو السيارة</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      أضف صورًا واضحة من كل الزوايا؛ أول صورة مرفوعة تصبح الغلاف ويمكنك تغييرها.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-background px-3 py-1.5 text-sm font-bold shadow-sm">
+                    {imageMedia.length} / {MAX_VEHICLE_IMAGES} صورة
+                  </span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-600" /> الحد الأدنى {MIN_VEHICLE_IMAGES} صور</span>
+                  <span>JPEG أو PNG أو WebP · حتى 5 ميجابايت للصورة</span>
+                  <span><GripVertical className="inline size-4" /> اسحب الصور لإعادة الترتيب</span>
+                </div>
+              </div>
               {errors.images ? (
                 <p className="text-sm font-medium text-destructive">
                   {errors.images}
                 </p>
               ) : null}
-              <Input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                onChange={(e) => void onImagesSelected(e.target.files)}
-                disabled={busy || media.length >= MAX_VEHICLE_IMAGES}
-              />
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                {IMAGE_UPLOAD_OPTIONS.map(({ category, title, hint, icon: Icon }) => {
+                  const inputId = `vehicle-${category}-images`;
+                  const disabled = busy || imageMedia.length >= MAX_VEHICLE_IMAGES;
+                  return (
+                    <div key={category} className={cn("relative rounded-2xl border-2 border-dashed p-4 transition", disabled ? "opacity-55" : "hover:border-primary hover:bg-primary/5")}>
+                      <input
+                        id={inputId}
+                        className="sr-only"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={(event) => {
+                          void onImagesSelected(event.target.files, category);
+                          event.currentTarget.value = "";
+                        }}
+                        disabled={disabled}
+                      />
+                      <label htmlFor={inputId} className={cn("flex min-h-28 flex-col items-center justify-center text-center", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
+                        <span className="grid size-11 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="size-5" /></span>
+                        <span className="mt-3 text-sm font-black">{title}</span>
+                        <span className="mt-1 text-xs text-muted-foreground">{hint}</span>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-2xl border p-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Video className="size-5" /></span>
+                    <div>
+                      <p className="text-sm font-black">فيديو السيارة (اختياري)</p>
+                      <p className="mt-1 text-xs text-muted-foreground">فيديو واحد MP4 أو WebM · حتى 50 ميجابايت</p>
+                    </div>
+                  </div>
+                  {videoMedia ? (
+                    <Button type="button" variant="outline" onClick={() => void removeMedia(videoMedia.id)} disabled={busy}>
+                      <Trash2 className="size-4" /> حذف الفيديو
+                    </Button>
+                  ) : (
+                    <>
+                      <input
+                        id="vehicle-video"
+                        className="sr-only"
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        onChange={(event) => {
+                          void onVideoSelected(event.target.files?.[0] ?? null);
+                          event.currentTarget.value = "";
+                        }}
+                        disabled={busy}
+                      />
+                      <Button type="button" asChild disabled={busy}>
+                        <label htmlFor="vehicle-video" className="cursor-pointer"><Play className="size-4" /> إضافة فيديو</label>
+                      </Button>
+                    </>
+                  )}
+                </div>
+                {videoMedia ? <video className="mt-4 aspect-video max-h-96 w-full rounded-xl bg-black object-contain" src={videoMedia.url} controls playsInline preload="metadata" /> : null}
+              </div>
+
+              {imageMedia.length ? <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-black">الصور المرفوعة</h3><span className="text-xs text-muted-foreground">اختر صورة الغلاف واسحب لتغيير الترتيب</span></div> : null}
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                {media.map((m) => (
+                {imageMedia.map((m, index) => (
                   <li
                     key={m.id}
                     draggable
                     onDragStart={() => setDragId(m.id)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => void onDropReorder(m.id)}
-                    className="relative overflow-hidden rounded-xl border bg-muted"
+                    className="group relative overflow-hidden rounded-xl border bg-muted shadow-sm"
                   >
+                    <span className="absolute start-2 top-2 z-10 grid size-8 cursor-grab place-items-center rounded-full bg-black/65 text-white" title="اسحب لإعادة الترتيب"><GripVertical className="size-4" /></span>
+                    <span className="absolute end-2 top-2 z-10 rounded-full bg-black/65 px-2 py-1 text-[10px] font-bold text-white">{index + 1}</span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={m.url}
-                      alt=""
+                      alt={`${MEDIA_CATEGORY_LABELS[m.media_category]} ${index + 1}`}
                       className="aspect-[4/3] w-full object-cover"
                     />
                     <div className="flex flex-wrap gap-1 p-2">
@@ -866,7 +957,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                         variant={m.is_cover ? "default" : "outline"}
                         onClick={() => void setCover(m.id)}
                       >
-                        {m.is_cover ? "غلاف" : "تعيين غلاف"}
+                        <Star className="size-3.5" /> {m.is_cover ? "صورة الغلاف" : "تعيين كغلاف"}
                       </Button>
                       <Button
                         type="button"
@@ -874,8 +965,9 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                         variant="ghost"
                         onClick={() => void removeMedia(m.id)}
                       >
-                        حذف
+                        <Trash2 className="size-3.5" /> حذف
                       </Button>
+                      <span className="basis-full text-[10px] font-medium text-muted-foreground">{MEDIA_CATEGORY_LABELS[m.media_category]}</span>
                     </div>
                   </li>
                 ))}
@@ -895,6 +987,7 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
               </p>
               {[...REQUIRED_DOC_TYPES, "other" as const].map((type) => {
                 const existing = documents.filter((d) => d.doc_type === type);
+                const inputId = `vehicle-document-${type}`;
                 return (
                   <div key={type} className="rounded-xl border p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
@@ -905,17 +998,35 @@ export function VehicleWizard({ vehicleId: initialId }: Props) {
                         {existing.length} ملف
                       </span>
                     </div>
-                    <Input
+                    <input
+                      id={inputId}
+                      className="sr-only"
                       type="file"
                       accept="application/pdf,image/jpeg,image/png"
-                      onChange={(e) =>
+                      onChange={(event) => {
                         void onDocSelected(
                           type as DocType,
-                          e.target.files?.[0] ?? null,
-                        )
-                      }
+                          event.target.files?.[0] ?? null,
+                        );
+                        event.currentTarget.value = "";
+                      }}
                       disabled={busy}
                     />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button type="button" variant="outline" asChild disabled={busy}>
+                        <label
+                          htmlFor={inputId}
+                          className={cn(busy ? "cursor-not-allowed" : "cursor-pointer")}
+                          aria-disabled={busy}
+                        >
+                          <Upload className="size-4" />
+                          اختر ملفًا
+                        </label>
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        PDF أو JPG أو PNG · حتى 10 ميجابايت
+                      </span>
+                    </div>
                     <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                       {existing.map((d) => (
                         <li key={d.id}>{d.file_name || d.url}</li>

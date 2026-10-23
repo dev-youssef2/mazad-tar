@@ -1,11 +1,11 @@
 # Phase 5 QA Preflight
 
-Generated: 2026-08-02T02:19:59.571Z
+Generated: 2026-08-08T01:33:45.453Z
 
 | Check | Status | Latency | Detail |
 |---|---:|---:|---|
-| Phase 5 get_auction_room deployed to QA | PASS | 890.4 ms | auction_not_found |
-| Phase 5 place_bid deployed to QA | PASS | 431.9 ms | not_authenticated |
+| Phase 5 get_auction_room deployed to QA | PASS | 413.6 ms | auction_not_found |
+| Phase 5 place_bid deployed to QA | PASS | 254.8 ms | not_authenticated |
 
 ## Result
 

@@ -10,7 +10,7 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { Button } from "@/components/ui/button";
 
 export function VehicleActions({ vehicleId, title }: { vehicleId: string; title: string }) {
-  const { user, isPresentationAccount } = useAuth();
+  const { user } = useAuth();
   const [favorite, setFavorite] = useState(false);
   const [compared, setCompared] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; tone: "success" | "error" } | null>(null);
@@ -19,7 +19,7 @@ export function VehicleActions({ vehicleId, title }: { vehicleId: string; title:
     const next = !favorite;
     try {
       setFavorite(next); toggleStoredId(MARKETPLACE_STORAGE.favorites, vehicleId);
-      if (user && !isPresentationAccount) {
+      if (user) {
         const client = createClientOptional();
         if (!client) { setFeedback({ message: "حُفظ التغيير على هذا الجهاز مؤقتًا.", tone: "success" }); return; }
         if (next) await favoritesRepository.add(client, user.id, vehicleId); else await favoritesRepository.remove(client, user.id, vehicleId);

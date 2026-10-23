@@ -6,6 +6,7 @@ import { refundService } from "@/services/refund-service";
 import type { AuctionSessionRow } from "@/repositories/auction-repository";
 import type { PaymentKind } from "@/domain/status";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 /**
  * Admin settlement facade — Phase 3.6 hardened.
@@ -33,7 +34,7 @@ export const adminSettlementService = {
       p_note: note,
       p_idempotency_key: idempotencyKey ?? newIdempotencyKey("price_ok"),
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(userFacingError(error, "تعذر اعتماد السعر الآن. حاول مرة ثانية."));
     return data as AuctionSessionRow;
   },
 
@@ -49,7 +50,7 @@ export const adminSettlementService = {
       p_note: note,
       p_idempotency_key: idempotencyKey ?? newIdempotencyKey("price_no"),
     });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(userFacingError(error, "تعذر رفض السعر الآن. حاول مرة ثانية."));
     return data as AuctionSessionRow;
   },
 

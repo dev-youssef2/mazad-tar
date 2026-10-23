@@ -1,6 +1,7 @@
 export const MAX_VEHICLE_IMAGES = 12;
 export const MIN_VEHICLE_IMAGES = 3;
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024; // 50MB
 export const MAX_DOC_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
 export const ACCEPTED_IMAGE_TYPES = [
@@ -8,6 +9,18 @@ export const ACCEPTED_IMAGE_TYPES = [
   "image/png",
   "image/webp",
 ] as const;
+
+export const ACCEPTED_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
+
+export const VEHICLE_MEDIA_CATEGORIES = [
+  "exterior",
+  "interior",
+  "engine",
+  "other",
+] as const;
+
+export type VehicleMediaCategory =
+  (typeof VEHICLE_MEDIA_CATEGORIES)[number];
 
 export const ACCEPTED_DOC_TYPES = [
   "application/pdf",

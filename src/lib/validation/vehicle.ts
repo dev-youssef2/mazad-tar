@@ -84,7 +84,7 @@ export const vehicleFormSchema = z
   .superRefine((v, ctx) => {
     const year = Number(v.year);
     const yMax = yearMax();
-    if (Number.isNaN(year) || year < 1980 || year > yMax) {
+    if (!Number.isInteger(year) || year < 1980 || year > yMax) {
       ctx.addIssue({
         code: "custom",
         path: ["year"],
@@ -99,42 +99,49 @@ export const vehicleFormSchema = z
       });
     }
     const odo = Number(v.odometer_value);
-    if (Number.isNaN(odo) || odo < 0) {
+    if (!Number.isInteger(odo) || odo < 0 || odo > 10_000_000) {
       ctx.addIssue({
         code: "custom",
         path: ["odometer_value"],
-        message: "قراءة العداد يجب أن تكون رقمًا صحيحًا",
+        message: "قراءة العداد يجب أن تكون رقمًا صحيحًا بين 0 و10,000,000",
       });
     }
     const eng = Number(v.engine_size);
-    if (Number.isNaN(eng) || eng <= 0) {
+    const engineMax = v.engine_size_unit === "cc" ? 20_000 : 20;
+    if (
+      !Number.isFinite(eng) ||
+      eng <= 0 ||
+      eng > engineMax ||
+      (v.engine_size_unit === "cc" && !Number.isInteger(eng))
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["engine_size"],
-        message: "سعة المحرك يجب أن تكون رقمًا أكبر من صفر",
+        message: `سعة المحرك يجب أن تكون أكبر من صفر وأقل من ${engineMax} ${v.engine_size_unit}`,
       });
     }
     const hp = Number(v.engine_power_hp);
-    if (Number.isNaN(hp) || hp < 0) {
+    if (!Number.isInteger(hp) || hp < 0 || hp > 5_000) {
       ctx.addIssue({
         code: "custom",
         path: ["engine_power_hp"],
-        message: "قوة المحرك يجب أن تكون رقمًا صحيحًا",
+        message: "قوة المحرك يجب أن تكون رقمًا صحيحًا بين 0 و5,000 حصان",
       });
     }
-    for (const key of [
-      "cylinders",
-      "doors",
-      "seats",
-      "keys_count",
-      "owners_count",
-    ] as const) {
+    const countFields = [
+      { key: "cylinders", label: "عدد السلندرات", max: 16 },
+      { key: "doors", label: "عدد الأبواب", max: 5 },
+      { key: "seats", label: "عدد المقاعد", max: 9 },
+      { key: "keys_count", label: "عدد المفاتيح", max: 10 },
+      { key: "owners_count", label: "عدد الملاك السابقين", max: 20 },
+    ] as const;
+    for (const { key, label, max } of countFields) {
       const n = Number(v[key]);
-      if (Number.isNaN(n) || n < 0) {
+      if (!Number.isInteger(n) || n < 0 || n > max) {
         ctx.addIssue({
           code: "custom",
           path: [key],
-          message: "أدخل رقمًا صحيحًا",
+          message: `${label} يجب أن يكون رقمًا صحيحًا بين 0 و${max}`,
         });
       }
     }

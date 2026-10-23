@@ -1,10 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabaseEnv } from "./env";
-import {
-  PRESENTATION_COOKIE,
-  isPresentationSession,
-} from "@/lib/presentation-account";
 
 function redirectToLogin(request: NextRequest, nextPath: string) {
   const url = request.nextUrl.clone();
@@ -32,15 +28,17 @@ export async function updateSession(request: NextRequest) {
   const isAdminRoute = path === "/admin" || path.startsWith("/admin/");
   const isDashboardRoute =
     path === "/dashboard" || path.startsWith("/dashboard/");
-  const hasPresentationSession = isPresentationSession(
-    request.cookies.get(PRESENTATION_COOKIE)?.value,
-  );
-
-  if ((isDashboardRoute || isAdminRoute) && hasPresentationSession) {
-    return supabaseResponse;
-  }
+  const isAccountRoute = [
+    "/profile",
+    "/wallet",
+    "/my-bids",
+    "/notifications",
+  ].some((route) => path === route || path.startsWith(`${route}/`));
 
   if (!isSupabaseConfigured()) {
+    if (isDashboardRoute || isAdminRoute || isAccountRoute) {
+      return redirectToLogin(request, path);
+    }
     return supabaseResponse;
   }
 
@@ -69,7 +67,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if ((isAdminRoute || isDashboardRoute) && !user) {
+  if ((isAdminRoute || isDashboardRoute || isAccountRoute) && !user) {
     return redirectToLogin(request, path);
   }
 

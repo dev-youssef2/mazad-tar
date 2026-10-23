@@ -261,7 +261,6 @@ function toDemoAuctionRoom(item: MarketplaceItem): AuctionRoom {
       reservation_amount: item.reservationAmount,
       bid_count: item.bidCount,
       participant_count: item.participantCount,
-      highest_bidder_id: item.bidCount ? "demo-bidder" : null,
       highest_bidder_label: item.bidCount ? bidderLabels[0] : null,
       extension_count: item.status === "live" && item.bidCount > 35 ? 1 : 0,
       max_extensions: 5,

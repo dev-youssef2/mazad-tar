@@ -1,6 +1,7 @@
 import type { AppSupabaseClient } from "@/lib/supabase/types";
 import type { AuctionSessionRow } from "@/repositories/auction-repository";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 /**
  * Seller accept → waiting_admin_price_approval (no payments yet).
@@ -27,7 +28,7 @@ export const sellerDecisionService = {
       if (error.message.includes("forbidden")) {
         throw new Error("غير مصرح — بائع السيارة فقط");
       }
-      throw new Error(error.message);
+      throw new Error(userFacingError(error, "تعذر تسجيل قرارك الآن. حاول مرة ثانية."));
     }
     return data as AuctionSessionRow;
   },

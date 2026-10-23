@@ -4,6 +4,7 @@ import {
   type VehicleRow,
 } from "@/repositories/vehicle-repository";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 export type ReauctionEligibility = {
   eligible: boolean;
@@ -62,7 +63,7 @@ export const reauctionService = {
       if (error.message.includes("not_eligible_status")) {
         throw new Error("حالة السيارة لا تسمح بإعادة المزاد");
       }
-      throw new Error(error.message);
+      throw new Error(userFacingError(error, "تعذر تجهيز السيارة لإعادة المزاد الآن."));
     }
     return data as VehicleRow;
   },

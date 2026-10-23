@@ -1,4 +1,5 @@
 import type { AppSupabaseClient } from "@/lib/supabase/types";
+import { userFacingError } from "@/lib/errors/user-facing-error";
 
 export type SignUpInput = {
   email: string;
@@ -59,7 +60,7 @@ function mapAuthError(
   }
   // Do not map bare "security" — matches unrelated messages incorrectly
   return locale === "ar"
-    ? message || "حدث خطأ."
+    ? userFacingError(message, "تعذر إتمام طلبك الآن. حاول مرة ثانية.")
     : message || "Something went wrong.";
 }
 
@@ -127,7 +128,7 @@ export const authService = {
 
   async signOut(client: AppSupabaseClient): Promise<AuthResult> {
     const { error } = await client.auth.signOut();
-    if (error) return { ok: false, message: error.message };
+    if (error) return { ok: false, message: userFacingError(error, "تعذر تسجيل الخروج الآن. حاول مرة ثانية.") };
     return { ok: true };
   },
 
@@ -176,13 +177,13 @@ export const authService = {
 
   async getSession(client: AppSupabaseClient) {
     const { data, error } = await client.auth.getSession();
-    if (error) throw error;
+    if (error) throw new Error(userFacingError(error, "تعذر التحقق من جلسة الدخول الآن."));
     return data.session;
   },
 
   async getUser(client: AppSupabaseClient) {
     const { data, error } = await client.auth.getUser();
-    if (error) throw error;
+    if (error) throw new Error(userFacingError(error, "تعذر تحميل بيانات الحساب الآن."));
     return data.user;
   },
 };
